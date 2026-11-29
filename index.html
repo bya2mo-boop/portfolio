@@ -1175,7 +1175,7 @@ button.pc-piece{width:44px;height:44px;cursor:pointer;}
 .jc-confiance .pc-mot{margin-top:0;font-size:var(--fs-legende);line-height:1.3;}
 .jc-confiance{flex-wrap:wrap;}
 /* v314 */
-.taux-ligne{margin:0 2px 8px;font-size:var(--fs-legende);color:var(--dim);}
+.taux-ligne{margin:0 2px 8px 70px;/* v336 : aligné avec le nom de l'enveloppe (icône 56 px + écart 14 px de .env-tete) */font-size:var(--fs-legende);color:var(--dim);}
 /* v311 : lignes d'enveloppe sur deux rangs */
 .ligne-pos{flex-direction:column;align-items:stretch;gap:3px;}
 .lp-haut,.lp-bas{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;}
@@ -1812,7 +1812,7 @@ if ('serviceWorker' in navigator) {
 // Clés API sensibles déplacées côté serveur (Worker Cloudflare).
 // Seules les clés Supabase restent ici : l'anon key est conçue pour le client
 // et est sécurisée par les politiques RLS.
-const APP_VERSION = "335";
+const APP_VERSION = "336";
 const WORKER_URL = "https://proud-bar-fc46yahoo-proxy.bya-2mo.workers.dev";
 // Détecteur de mise à jour : l'app installée (PWA) garde souvent l'ancienne
 // version en cache navigateur même après un déploiement → "je déploie mais rien
@@ -2540,6 +2540,14 @@ window.toast=(msg,type)=>{try{const t=_bandeau({court:true,variante:type==="ok"?
 const isPriv=()=>!!(D&&D.prefs&&D.prefs.privacyMode);
 const fmt_=n=>isPriv()?"•••":_nfr(n||0,0,0);
 const fmtE_=n=>isPriv()?"•••":_nfr(n||0,0,0);
+// v336 (Yanis) — RÈGLE DES ARRONDIS, pour toute l'app : chaque ligne (titre, livret, bien) est arrondie à l'euro, PUIS on
+// additionne ou on soustrait. Un total affiché est donc toujours la somme des montants affichés, un écart la différence
+// des montants affichés (« 27 757 − 21 934 = 5 823 »), et un pourcentage se calcule sur ces montants. Les parts d'une
+// répartition sont arrondies au dixième par la méthode des plus forts restes : elles font toujours 100,0 %.
+function _e0(v){v=Number(v);return isFinite(v)?(Math.round(v)||0):0;}
+function _pctJustes(V,d){d=d==null?1:d;const f=Math.pow(10,d),W=V.map(v=>Math.max(0,Number(v)||0)),T=W.reduce((s,v)=>s+v,0);if(!(T>0))return W.map(()=>0);
+  const ex=W.map(v=>v/T*100*f),bas=ex.map(Math.floor);let reste=Math.round(100*f)-bas.reduce((s,v)=>s+v,0);
+  ex.map((e,i)=>[e-bas[i],i]).sort((a,b)=>b[0]-a[0]).forEach(([,i])=>{if(reste>0){bas[i]++;reste--;}});return bas.map(v=>v/f);}
 const fmt2_=n=>_nfr(n||0,0,2);
 // v271 : un cours s'écrit toujours avec 2 décimales (283,10 $, jamais 283,1 $)
 const _fmtCours=n=>_nfr(n||0,2,2);
@@ -2614,7 +2622,7 @@ function downsampleH(){
 function rc(d){
   if(!d||!d.poches)return d;
   if(d.prefs&&d.prefs.envSupprimees&&typeof d.prefs.envSupprimees==="object")Object.keys(d.prefs.envSupprimees).forEach(n=>{if(d.poches[n])delete d.prefs.envSupprimees[n];});/* v330 */
-  if(d.prefs&&Array.isArray(d.prefs.livrets)&&d.prefs.livrets.length)d.cash=d.prefs.livrets.reduce((s,l)=>s+(Number(l.montant)||0),0);/* v317 : livrets et comptes */
+  if(d.prefs&&Array.isArray(d.prefs.livrets)&&d.prefs.livrets.length)d.cash=d.prefs.livrets.reduce((s,l)=>s+_e0(l.montant),0);/* v317 : livrets et comptes ; v336 : arrondis à l'euro */
   // Migration : les réglages de lissage des courbes ont été supprimés (ils maquillaient de vraies
   // tendances). On efface les clés devenues inutiles ; elles disparaîtront à la prochaine sauvegarde
   // normale, sans écriture déclenchée exprès.
@@ -2648,9 +2656,9 @@ function rc(d){
     });
     p.investi=p.positions.reduce((s,x)=>{
       const cur=curOf(x);
-      return s+_investiLigne(x);
+      return s+_e0(_investiLigne(x));/* v336 : règle des arrondis */
     },0);
-    p.valeur=p.positions.reduce((s,x)=>s+x.valeur,0);
+    p.valeur=p.positions.reduce((s,x)=>s+_e0(x.valeur),0);
     p.pl=p.valeur-p.investi;
     const t=p.valeur||1;
     p.positions.forEach(x=>{x.poids=Math.round(x.valeur/t*1000)/10});
@@ -4497,7 +4505,7 @@ function mortgageProjection(m){
   return {months,endDate:end,totalInterest:Math.round(totalInterest),monthlyTotal:(m.mainMensualite||0)+(m.ptzMensualite||0)};
 }
 function ensureImmoBiens(d){if(!d||!d.immobilier)return;if(!Array.isArray(d.immobilier.biens))d.immobilier.biens=[];if(!d.immobilier.biens.length&&((d.immobilier.valeurEstimee||0)>0||d.immobilier.mortgage)){d.immobilier.biens=[{id:"b"+Date.now().toString(36),nom:"Bien 1",valeurEstimee:d.immobilier.valeurEstimee||0,capitalRestant:d.immobilier.capitalRestant||0,mortgage:d.immobilier.mortgage||null}];delete d.immobilier.mortgage;}}
-function immoEquityInTotal(d){d=d||D;if(!d||!d.immobilier)return 0;const b=d.immobilier.biens;if(!Array.isArray(b)||!b.length)return (d.immobilier.equityNette||0);let s=0;b.forEach(x=>{if(x.exclureTotal)return;s+=((x.valeurEstimee||0)-(x.capitalRestant||0));});return Math.round(s*100)/100;}
+function immoEquityInTotal(d){d=d||D;if(!d||!d.immobilier)return 0;const b=d.immobilier.biens;if(!Array.isArray(b)||!b.length)return _e0(d.immobilier.equityNette);let s=0;b.forEach(x=>{if(x.exclureTotal)return;s+=_e0(x.valeurEstimee)-_e0(x.capitalRestant);});return s;}/* v336 : règle des arrondis */
 function pocheExclSum(d){d=d||D;if(!d||!d.prefs||!d.prefs.pocheExclTotal||!d.poches)return 0;let s=0;Object.entries(d.poches).forEach(([n,p])=>{if(d.prefs.pocheExclTotal[n])s+=(p.valeur||0);});return s;}
 function applyMortgagePayments(){
   if(!D||!D.immobilier)return false;ensureImmoBiens(D);if(!D.immobilier.biens.length)return false;
@@ -4662,6 +4670,8 @@ window._ajLivret=()=>{const L=_livrets();sm(`<h3 class="titre-feuille">Quel livr
 window._livretForm=(id)=>{const l=id?_livrets().find(z=>z.id===id):null;_formCtx={fn:"_livretForm",args:[id]};
   sm(`<h3 class="titre-feuille">${l?esc(l.nom||"Compte"):"Nouveau livret ou compte"}</h3><div class="champs-outil">${_champTexte("livNom","Nom (facultatif)",l?l.nom:"","Livret A")}${_champOutil("livMontant","Montant",l?vg(l.montant,2):"","€","")}</div><button type="button" class="btn btn-p" style="margin-top:16px" onclick="_livretEnregistrer(${l?`'${escAttr(l.id)}'`:"null"})">Enregistrer</button>${l?`<button type="button" class="btn btn-s" style="margin-top:8px;width:100%" onclick="_livretSupprimer('${escAttr(l.id)}')">Supprimer ce compte</button>`:""}`);};
 function _champTexte(id,lib,v,ex){return `<div class="champ-outil"><label class="champ-outil-lib" for="${id}">${lib}</label><span class="champ-outil-ligne"><input id="${id}" class="champ-outil-input" value="${escAttr(v||"")}" placeholder="${escAttr(ex||"")}" autocomplete="off"></span></div>`;}
+// v336 (Yanis) : sous-ligne de la carte « Livrets et comptes » — le nom du compte s'il n'y en a qu'un, sinon le nombre ; jamais d'exemples
+function _livretsResume(){const L=_livrets();if(!L.length)return "Aucun livret ni compte";if(L.length===1)return String(L[0].nom||"").trim()||"1 livret ou compte";return L.length+" livrets ou comptes";}
 function _livretsFixer(){D.prefs=D.prefs||{};if(!Array.isArray(D.prefs.livrets))D.prefs.livrets=D.cash>0?[{id:"l"+Date.now().toString(36),nom:"Mes liquidités",montant:D.cash}]:[];return D.prefs.livrets;}
 window._livretEnregistrer=(id)=>{const m=pn((document.getElementById("livMontant")||{}).value);if(!(m>=0)||String((document.getElementById("livMontant")||{}).value||"").trim()===""){_posErrAfficher([["livMontant","Indique le montant."]]);return;}
   const nom=((document.getElementById("livNom")||{}).value||"").trim();const L=_livretsFixer();let l=id&&id!=="_total"?L.find(z=>z.id===id):(id==="_total"?L[0]:null);
@@ -4698,17 +4708,17 @@ function _envTuiles(p,sel){const ventes=(D.sales||[]).filter(s=>s.poche===sel);c
  const _fxc=[...new Set(p.positions.map(curOf).filter(c=>c!=="EUR"))];const _ofx=_fxc.length===1?_fxc[0]:null;const _fsym=_ofx?curSym(_ofx):"";
  const invFx=_ofx?p.positions.filter(x=>curOf(x)===_ofx).reduce((s,x)=>s+(_pruCur(x)===_ofx?x.qty*x.pru:(_conv(x.qty*x.pru,_pruCur(x),_ofx)||0)),0):0;const valFx=_ofx?p.positions.filter(x=>curOf(x)===_ofx).reduce((s,x)=>s+x.qty*_coursValo(x),0):0;
  const T=[["Investi",isPriv()?"•••":fmtE_(p.investi)+"\u00a0€","",_ofx?fmt_(invFx)+" "+_fsym:""],["Valeur",isPriv()?"•••":fmtE_(p.valeur)+"\u00a0€","",_ofx?fmt_(valFx)+" "+_fsym:""],
-   [pl>=0?"Plus-value":"Moins-value",_signeE(pl),pl>=0?"hausse":"baisse",_ofx?(valFx-invFx>=0?"+":"−")+fmt_(Math.abs(valFx-invFx))+" "+_fsym:""],
+   [pl>=0?"Plus-value":"Moins-value",_signeE(pl),pl>=0?"hausse":"baisse",_ofx?(_e0(valFx)-_e0(invFx)>=0?"+":"−")+fmt_(Math.abs(_e0(valFx)-_e0(invFx)))/* v336 */+" "+_fsym:""],
    [real<0?"Perte sur ventes passées":"Gain sur ventes passées",ventes.length?_signeE(real):"—",ventes.length?(real>=0?"hausse":"baisse"):"",ventes.length?"sur "+ventes.length+" vente"+(ventes.length>1?"s":""):"aucune vente"]];
  return _tauxLigne(_fxc.includes("USD")?"USD":null)/* v327 (Yanis) : dès un titre en dollars */+`<div class="env-tuiles">${T.map(t=>`<div class="env-tuile"><span class="et-lib">${t[0]}</span><span class="mono montant-grand et-val${t[2]?" "+t[2]:""}">${t[1]}</span>${t[3]?`<span class="et-sous">${t[3]}</span>`:""}</div>`).join("")}</div>`;}
 function _envRepartition(p,sel){const tri=[...p.positions].sort((a,b)=>(b.valeur||0)-(a.valeur||0));const tot=tri.reduce((s,x)=>s+(x.valeur||0),0)||1;
  const plus=!!_envPlus[sel],coupe=tri.length>5;const top=coupe&&!plus?tri.slice(0,5):tri,reste=coupe&&!plus?tri.slice(5):[];
  const it=top.map((x,i)=>({nom:x.ticker,v:x.valeur||0,col:DCOL[i%DCOL.length]}));const vReste=reste.reduce((s,x)=>s+(x.valeur||0),0);
- const itG=reste.length?it.concat([{nom:reste.length+" autres",v:vReste,col:"var(--part-autres)"}]):it;
+ const itG=reste.length?it.concat([{nom:reste.length+" autres",v:vReste,col:"var(--part-autres)"}]):it;const _pG=_pctJustes(itG.map(x=>x.v));/* v336 */
  const barre=(D.prefs&&D.prefs.envGraph)==="barre";
  const g=barre?`<div class="barre-empilee env-barre" role="img" aria-label="Poids des positions de ${escAttr(sel)}">${itG.map((x,i)=>`<div class="cv-grow" style="width:${_nCss(x.v/tot*100,1)}%;background:${x.col};animation-delay:${_nCss(i*0.04,2)}s"></div>`).join("")}</div>`
    :_donutEnveloppes(itG,tot,{epais:22,ecart:2.5,pas:0.06,nombre:tri.length,lib:_motLignes(tri.length,_typeEnveloppe(sel).type),titre:"Camembert"});
- const leg=`<div class="legende-pos">${it.map(x=>`<div class="lp-ligne"><span class="lp-carre" style="background:${x.col}"></span><span class="lp-nom">${esc(x.nom)}</span><span class="lp-pct">${vg(x.v/tot*100,1)}\u00a0%</span></div>`).join("")}${coupe?`<button type="button" class="lp-autres" aria-expanded="${plus}" onclick="_envPlusBascule('${escAttr(sel)}')"><span class="lp-carre" style="background:var(--part-autres)"></span><span class="lp-nom">${plus?"Réduire":reste.length+" autres"}</span>${plus?"":`<span class="lp-pct">${vg(vReste/tot*100,1)}\u00a0%</span>`}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"${plus?' style="transform:rotate(180deg)"':""}><path d="M6 9l6 6 6-6"></path></svg></button>`:""}</div>`;
+ const leg=`<div class="legende-pos">${it.map((x,_k)=>`<div class="lp-ligne"><span class="lp-carre" style="background:${x.col}"></span><span class="lp-nom">${esc(x.nom)}</span><span class="lp-pct">${vg(_pG[_k],1)}\u00a0%</span></div>`).join("")}${coupe?`<button type="button" class="lp-autres" aria-expanded="${plus}" onclick="_envPlusBascule('${escAttr(sel)}')"><span class="lp-carre" style="background:var(--part-autres)"></span><span class="lp-nom">${plus?"Réduire":reste.length+" autres"}</span>${plus?"":`<span class="lp-pct">${vg(_pG[it.length],1)}\u00a0%</span>`}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"${plus?' style="transform:rotate(180deg)"':""}><path d="M6 9l6 6 6-6"></path></svg></button>`:""}</div>`;
  const bt=(v,lib,svg)=>`<button type="button" aria-pressed="${(v==="barre")===barre}" class="${(v==="barre")===barre?"actif":""}" onclick="_envGraphe('${v}')">${svg}${lib}</button>`;
  return `<div class="card env-repartition"><div class="er-tete"><span class="er-titre">Répartition</span><div class="bascule-graphe" role="group" aria-label="Type de graphique">${bt("barre","Barre",'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M3 9h18M3 15h12"></path></svg>')}${bt("camembert","Camembert",'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9h-9z"></path></svg>')}</div></div>${barre?g+leg:`<div class="er-corps">${g}${leg}</div>`}</div>`;}
 window._envGraphe=v=>{D.prefs=D.prefs||{};D.prefs.envGraph=v;save();};
@@ -4969,7 +4979,7 @@ function _perfPoches(){return Object.keys((D&&D.poches)||{}).filter(_perfInc);}
 // Valeur / investi "bourse" d'un point d'historique, reconstruits pour le périmètre perf.
 function _bourseVal(pt){if(!pt||!pt.env)return null;let v=0,any=false;_perfPoches().forEach(n=>{if(pt.env[n]!=null){v+=pt.env[n];any=true;}});return any?v:null;}
 function _bourseInv(pt){if(!pt||!pt.envInv)return null;let s=0,any=false;_perfPoches().forEach(n=>{if(pt.envInv[n]!=null){s+=pt.envInv[n];any=true;}});return any?s:null;}/* v283 : aucun investi par enveloppe → inconnu, pas 0 */
-function ga(){const _exT=(D.prefs&&D.prefs.pocheExclTotal)||{};let _npPl=0,_npInv=0,_npVal=0;Object.values(D.poches).forEach(p=>p.positions.forEach(x=>{if(x.noPerf){_npPl+=(x.pl||0);_npInv+=_investiLigne(x);_npVal+=(x.valeur||0);}}));let _cotePL=0,_ncPL=0;const _pf=(D.prefs&&D.prefs.pocheFamily)||{};Object.entries(D.poches).forEach(([n,p])=>{let _f=_pf[n];if(!_f)_f=(p.positions&&p.positions.length&&p.positions.every(x=>x.manual))?'nc':'cote';const _ppl=(p.positions||[]).reduce((s,x)=>s+(x.noPerf?0:(x.pl||0)),0);if(_f==='nc')_ncPL+=_ppl;else _cotePL+=_ppl;});const tF=Object.entries(D.poches).reduce((s,[n,p])=>s+(_exT[n]?0:p.valeur),0)+D.cash,tP=Object.entries(D.poches).reduce((s,[n,p])=>s+(_exT[n]?0:p.pl),0)-_npPl,tN=tF+immoEquityInTotal(D);const al=[...Object.entries(D.poches).filter(([n])=>!_exT[n]).map(([k,v])=>[k,Math.round(v.valeur)]),["Cash",D.cash]];const ap=[];Object.entries(D.poches).forEach(([n,p])=>{if(_exT[n])return;p.positions.forEach(x=>{if(x.noPerf)return;ap.push({...x,poche:n});});});let bV=0,bInv=0,bPL=0;Object.entries(D.poches).forEach(([n,p])=>{if(!_perfInc(n))return;p.positions.forEach(x=>{if(x.noPerf)return;bV+=(x.valeur||0);bInv+=(_pruCur(x)===curOf(x)?(x.qty||0)*(x.pru||0)*toEur(curOf(x)):_invEur(x));bPL+=(x.pl||0);});});const alerts=[];ap.forEach(p=>{if(p.cible){const dv=_devAlerte(p,false),c=_coursDans(p,dv);if(c!=null){const ec=((c-p.cible)/p.cible)*100;alerts.push({...p,dir:"down",cibleVal:p.cible,cible:p.cible,devAlerte:dv,ec,at:c<=p.cible,nr:c>p.cible&&ec<5});}}if(p.cibleHaut){const dv=_devAlerte(p,true),c=_coursDans(p,dv);if(c!=null){const ec=((c-p.cibleHaut)/p.cibleHaut)*100;alerts.push({...p,dir:"up",cibleVal:p.cibleHaut,cible:p.cibleHaut,devAlerte:dv,ec,at:c>=p.cibleHaut,nr:c<p.cibleHaut&&ec>-5});}}});const _wl=(D.prefs&&D.prefs.watchlist)||[];_wl.forEach(w=>{if(w.lastCours==null)return;const b={ticker:w.ticker,sym:w.sym||w.ticker,titre:w.name||"",poche:"Suivi",listId:w.listId,cours:w.lastCours,currency:w.cur,watch:true};if(w.target!=null){const dv=w.targetCur||w.cur||"EUR",c=_conv(w.lastCours,w.cur||"EUR",dv);if(c!=null){const ec=((c-w.target)/w.target)*100;alerts.push({...b,dir:"down",cibleVal:w.target,cible:w.target,devAlerte:dv,ec,at:c<=w.target,nr:c>w.target&&ec<5});}}if(w.targetHigh!=null){const dv=w.targetHighCur||w.cur||"EUR",c=_conv(w.lastCours,w.cur||"EUR",dv);if(c!=null){const ec=((c-w.targetHigh)/w.targetHigh)*100;alerts.push({...b,dir:"up",cibleVal:w.targetHigh,cible:w.targetHigh,devAlerte:dv,ec,at:c>=w.targetHigh,nr:c<w.targetHigh&&ec>-5});}}});alerts.sort((a,b)=>Math.abs(a.ec)-Math.abs(b.ec));D.prefs=D.prefs||{};D.prefs.dismissedAlerts=D.prefs.dismissedAlerts||{};const _dm=D.prefs.dismissedAlerts;alerts.forEach(a=>{a._k=a.ticker+"|"+a.dir+"|"+a.cibleVal;a.dismissed=!!(a.at&&_dm[a._k]);});Object.keys(_dm).forEach(k=>{if(!alerts.some(a=>a._k===k&&a.at))delete _dm[k];});return{tF,tP,tN,al,ap,alerts,npInv:_npInv,npVal:_npVal,cotePL:_cotePL,ncPL:_ncPL,bV,bInv,bPL,nA:alerts.filter(a=>a.at&&!a.dismissed).length}}
+function ga(){const _exT=(D.prefs&&D.prefs.pocheExclTotal)||{};let _npPl=0,_npInv=0,_npVal=0;Object.values(D.poches).forEach(p=>p.positions.forEach(x=>{if(x.noPerf){_npPl+=_e0(x.valeur)-_e0(_investiLigne(x));_npInv+=_e0(_investiLigne(x));_npVal+=_e0(x.valeur);/* v336 */}}));let _cotePL=0,_ncPL=0;const _pf=(D.prefs&&D.prefs.pocheFamily)||{};Object.entries(D.poches).forEach(([n,p])=>{let _f=_pf[n];if(!_f)_f=(p.positions&&p.positions.length&&p.positions.every(x=>x.manual))?'nc':'cote';const _ppl=(p.positions||[]).reduce((s,x)=>s+(x.noPerf?0:_e0(x.valeur)-_e0(_investiLigne(x))),0);/* v336 */if(_f==='nc')_ncPL+=_ppl;else _cotePL+=_ppl;});const tF=Object.entries(D.poches).reduce((s,[n,p])=>s+(_exT[n]?0:p.valeur),0)+_e0(D.cash)/* v336 : règle des arrondis */,tP=Object.entries(D.poches).reduce((s,[n,p])=>s+(_exT[n]?0:p.pl),0)-_npPl,tN=tF+immoEquityInTotal(D);const al=[...Object.entries(D.poches).filter(([n])=>!_exT[n]).map(([k,v])=>[k,Math.round(v.valeur)]),["Cash",D.cash]];const ap=[];Object.entries(D.poches).forEach(([n,p])=>{if(_exT[n])return;p.positions.forEach(x=>{if(x.noPerf)return;ap.push({...x,poche:n});});});let bV=0,bInv=0,bPL=0;Object.entries(D.poches).forEach(([n,p])=>{if(!_perfInc(n))return;p.positions.forEach(x=>{if(x.noPerf)return;const _v0=_e0(x.valeur),_i0=_e0(_pruCur(x)===curOf(x)?(x.qty||0)*(x.pru||0)*toEur(curOf(x)):_invEur(x));bV+=_v0;bInv+=_i0;bPL+=_v0-_i0;/* v336 : règle des arrondis */});});const alerts=[];ap.forEach(p=>{if(p.cible){const dv=_devAlerte(p,false),c=_coursDans(p,dv);if(c!=null){const ec=((c-p.cible)/p.cible)*100;alerts.push({...p,dir:"down",cibleVal:p.cible,cible:p.cible,devAlerte:dv,ec,at:c<=p.cible,nr:c>p.cible&&ec<5});}}if(p.cibleHaut){const dv=_devAlerte(p,true),c=_coursDans(p,dv);if(c!=null){const ec=((c-p.cibleHaut)/p.cibleHaut)*100;alerts.push({...p,dir:"up",cibleVal:p.cibleHaut,cible:p.cibleHaut,devAlerte:dv,ec,at:c>=p.cibleHaut,nr:c<p.cibleHaut&&ec>-5});}}});const _wl=(D.prefs&&D.prefs.watchlist)||[];_wl.forEach(w=>{if(w.lastCours==null)return;const b={ticker:w.ticker,sym:w.sym||w.ticker,titre:w.name||"",poche:"Suivi",listId:w.listId,cours:w.lastCours,currency:w.cur,watch:true};if(w.target!=null){const dv=w.targetCur||w.cur||"EUR",c=_conv(w.lastCours,w.cur||"EUR",dv);if(c!=null){const ec=((c-w.target)/w.target)*100;alerts.push({...b,dir:"down",cibleVal:w.target,cible:w.target,devAlerte:dv,ec,at:c<=w.target,nr:c>w.target&&ec<5});}}if(w.targetHigh!=null){const dv=w.targetHighCur||w.cur||"EUR",c=_conv(w.lastCours,w.cur||"EUR",dv);if(c!=null){const ec=((c-w.targetHigh)/w.targetHigh)*100;alerts.push({...b,dir:"up",cibleVal:w.targetHigh,cible:w.targetHigh,devAlerte:dv,ec,at:c>=w.targetHigh,nr:c<w.targetHigh&&ec>-5});}}});alerts.sort((a,b)=>Math.abs(a.ec)-Math.abs(b.ec));D.prefs=D.prefs||{};D.prefs.dismissedAlerts=D.prefs.dismissedAlerts||{};const _dm=D.prefs.dismissedAlerts;alerts.forEach(a=>{a._k=a.ticker+"|"+a.dir+"|"+a.cibleVal;a.dismissed=!!(a.at&&_dm[a._k]);});Object.keys(_dm).forEach(k=>{if(!alerts.some(a=>a._k===k&&a.at))delete _dm[k];});return{tF,tP,tN,al,ap,alerts,npInv:_npInv,npVal:_npVal,cotePL:_cotePL,ncPL:_ncPL,bV,bInv,bPL,nA:alerts.filter(a=>a.at&&!a.dismissed).length}}
 window.dismissAlert=(k)=>{D.prefs=D.prefs||{};D.prefs.dismissedAlerts=D.prefs.dismissedAlerts||{};D.prefs.dismissedAlerts[k]=true;save();};
 window.dismissAllAlerts=()=>{const d=ga();D.prefs=D.prefs||{};D.prefs.dismissedAlerts=D.prefs.dismissedAlerts||{};d.alerts.forEach(a=>{if(a.at&&!a.dismissed)D.prefs.dismissedAlerts[a._k]=true;});save();};
 
@@ -5534,7 +5544,7 @@ h+=`<div class="fade">${_retourHtml("goHome()","Patrimoine")}<div style="display
 h+=_patriCurveHtml();
 h+=`</div>`;
 }else if(oWidget==='immo'){
-const im=D.immobilier||{};const _biens=(im&&im.biens)||[];const eqT=_biens.reduce((s,b)=>s+((b.valeurEstimee||0)-(b.capitalRestant||0)),0);
+const im=D.immobilier||{};const _biens=(im&&im.biens)||[];const eqT=_biens.reduce((s,b)=>s+(_e0(b.valeurEstimee)-_e0(b.capitalRestant)),0);/* v336 */
 h+=`<div class="fade">${_retourHtml("goHome()","Patrimoine")}<div style="display:flex;align-items:center;gap:8px;margin:6px 0 14px"><div style="width:4px;height:24px;border-radius:var(--r-petit);background:${PFAMC.immo}"></div><h2 style="font-size:var(--fs-titre);font-weight:700">🏠 Immobilier</h2><span style="font-size:var(--fs-petit);color:var(--mut)">${_biens.length} bien${_biens.length>1?'s':''}</span></div>`;
 h+=`<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="section">Patrimoine immo net</span><span class="mono" style="font-size:var(--fs-titre);font-weight:800">${_eur(eqT)}</span></div></div>`;
 if(!_biens.length)h+=`<div style="text-align:center;color:var(--mut);font-size:var(--fs-corps);padding:16px">Aucun bien.</div>`;
@@ -5559,11 +5569,11 @@ const _fams=_families();const _allP=Object.entries(D.poches);const _fo={};_allP.
 const _widgets=[];
 _fams.forEach(fam=>{const ps=_allP.filter(([n])=>_fo[n]===fam.id);if(!ps.length)return;const tot=ps.reduce((s,a)=>s+(_exTP[a[0]]?0:(a[1].valeur||0)),0);const pl=ps.reduce((s,a)=>s+(a[1].pl||0),0);const fullyExcl=ps.every(([n])=>_exTP[n]);_widgets.push({name:_famNom(fam),aide:(fam.id==="cote"&&_famNom(fam)==="Coté")?"cote":(fam.id==="nc"&&_famNom(fam)==="Non coté")?"noncote":null,color:_famColor(fam.id),count:ps.length+' enveloppe'+(ps.length>1?'s':''),value:tot,pl:pl,fullyExcl,oc:"openWidget('"+fam.id+"')",piece:true});});
 const _showImmo=(D.prefs||{}).showImmo!==false;const im=D.immobilier||{};const _biens=(im&&im.biens)||[];
-if(_showImmo&&_biens.length){const eqT=_biens.reduce((s,b)=>s+((b.valeurEstimee||0)-(b.capitalRestant||0)),0);_widgets.push({name:'Immobilier',color:PFAMC.immo||'var(--d2)',count:_biens.length+' bien'+(_biens.length>1?'s':''),value:eqT,pl:null,oc:"openWidget('immo')",ico:"maison"});}
-{const _L=(D.prefs&&Array.isArray(D.prefs.livrets))?D.prefs.livrets:null;_widgets.push({name:'Livrets et comptes',color:'var(--action)',count:_L&&_L.length?_L.length+(_L.length>1?' livrets ou comptes':' livret ou compte'):'Livret A, LDDS, compte courant',value:D.cash,pl:null,oc:"_ajLivret()",ico:"carte"});}/* v317 */
+if(_showImmo&&_biens.length){const eqT=_biens.reduce((s,b)=>s+(_e0(b.valeurEstimee)-_e0(b.capitalRestant)),0);/* v336 */_widgets.push({name:'Immobilier',color:PFAMC.immo||'var(--d2)',count:_biens.length+' bien'+(_biens.length>1?'s':''),value:eqT,pl:null,oc:"openWidget('immo')",ico:"maison"});}
+{const _L=(D.prefs&&Array.isArray(D.prefs.livrets))?D.prefs.livrets:null;_widgets.push({name:'Livrets et comptes',color:'var(--action)',count:_livretsResume(),value:D.cash,pl:null,oc:"_ajLivret()",ico:"carte"});}/* v317 */
 const _comptes=_widgets.filter(w=>!w.fullyExcl),_horsT=_widgets.filter(w=>w.fullyExcl);
-const _donutData=_comptes.map(w=>[w.name,Math.max(0,w.value)]).filter(x=>x[1]>0);const _donutTot=_donutData.reduce((s,x)=>s+x[1],0)||1;const _wcol=_donutData.map(x=>(_comptes.find(w=>w.name===x[0])||{}).color||'var(--mut)');
-h+=`<div class="card patri-repartition"><span class="titre-carte-an">Répartition</span><div class="rep-corps">${_donutEnveloppes(_donutData.map((a,i)=>({nom:a[0],v:a[1],col:_wcol[i]})),_donutTot,{nombre:_donutData.length,lib:"catégorie"+(_donutData.length>1?"s":""),titre:"Répartition"})}<div class="rep-legende">${_donutData.map((a,i)=>`<div class="rep-ligne"><span class="rep-carre" style="background:${_wcol[i]}"></span><span class="rep-nom">${esc(a[0])}</span><span class="rep-pct">${vg((a[1]/_donutTot)*100,1)} %</span></div>`).join("")}</div></div></div>`;
+const _donutData=_comptes.map(w=>[w.name,Math.max(0,w.value)]).filter(x=>x[1]>0);const _donutTot=_donutData.reduce((s,x)=>s+x[1],0)||1;const _donutP=_pctJustes(_donutData.map(x=>x[1]));/* v336 */const _wcol=_donutData.map(x=>(_comptes.find(w=>w.name===x[0])||{}).color||'var(--mut)');
+h+=`<div class="card patri-repartition"><span class="titre-carte-an">Répartition</span><div class="rep-corps">${_donutEnveloppes(_donutData.map((a,i)=>({nom:a[0],v:a[1],col:_wcol[i]})),_donutTot,{nombre:_donutData.length,lib:"catégorie"+(_donutData.length>1?"s":""),titre:"Répartition"})}<div class="rep-legende">${_donutData.map((a,i)=>`<div class="rep-ligne"><span class="rep-carre" style="background:${_wcol[i]}"></span><span class="rep-nom">${esc(a[0])}</span><span class="rep-pct">${vg(_donutP[i],1)} %</span></div>`).join("")}</div></div></div>`;
 const _ligneActif=(w,hors)=>`<div class="carte-actif${hors?" hors-total":""} cv-rise" onclick="${w.oc}">${w.ico?`<span class="actif-ico ${w.ico}">${_icoAn(w.ico,22)}</span>`:_svgPiece(w.color,44)}<div class="actif-txt"><span class="actif-nom">${esc(w.name)}${w.aide?" "+_aideMot(w.aide):""}</span><span class="actif-sous"><span>${esc(w.count)}</span>${(!hors&&w.pl!=null&&Math.round(w.pl)!==0)?_pastilleVar(w.pl>=0,_signeEur(w.pl),false):""}</span></div>${hors?`<span class="pilule-compte">Hors total</span>`:`<span class="actif-montant mono">${_eur(w.value)}</span>`}<span class="hub-chevron">${_icoAn("chevron",20)}</span></div>`;
 h+=`<div class="actifs-tete"><h2 class="titre-section-an">Mes actifs</h2><button type="button" class="organiser" onclick="gerer()">${_icoAn("curseurs",16)}Organiser</button></div><div class="actifs-liste">${_comptes.slice().sort((a,b)=>(b.value||0)-(a.value||0)).map(w=>_ligneActif(w,false)).join("")}`;
 if((D.prefs||{}).showBudget!==false){const _bud=computeBudget();h+=`<div class="carte-actif cv-rise" onclick="eBudget()">${_svgPiece("var(--d9)",44)}<div class="actif-txt"><span class="actif-nom">Budget</span><span class="actif-sous"><span>${_bud.sal>0?`Taux d'effort ${vg(_bud.tauxEffort,0)} %`:"Renseigne ton salaire"}</span></span></div>${_bud.sal>0?`<span class="actif-montant mono" style="color:${_bud.capacite>=0?"var(--txt)":"var(--baisse)"}">${_eur(_bud.capacite)}/mois</span>`:""}<span class="hub-chevron">${_icoAn("chevron",20)}</span></div>`;}
@@ -6178,7 +6188,7 @@ function _inBourse(n){const p=D.poches[n];if(!p)return false;const si=(D.prefs&&
 // sansHorsPatrimoine : écarte les positions marquées noPerf (gestion famille), pour rester
 // cohérent avec ga().ap. Par défaut FAUX — les appelants historiques (_patriInfo, _poidsTicker,
 // fetchEarnDay, _agendaLists, bourseHtml) gardent exactement leur comportement d'origine.
-function _bPos(sansHorsPatrimoine){const L=[];if(!D||!D.poches)return L;Object.entries(D.poches).forEach(([n,p])=>{if(!_inBourse(n))return;(p.positions||[]).forEach(x=>{if(sansHorsPatrimoine&&_horsPatrimoine(n,x))return;const v=(!x.manual&&!(x.cours>0))?(_investiLigne(x)||0):(x.qty||0)*(x.cours||0)*toEur(curOf(x));/* v316 : cours absent = prix d'achat */L.push({poche:n,x,v});});});return L;}
+function _bPos(sansHorsPatrimoine){const L=[];if(!D||!D.poches)return L;Object.entries(D.poches).forEach(([n,p])=>{if(!_inBourse(n))return;(p.positions||[]).forEach(x=>{if(sansHorsPatrimoine&&_horsPatrimoine(n,x))return;const v=_e0((!x.manual&&!(x.cours>0))?(_investiLigne(x)||0):(x.qty||0)*(x.cours||0)*toEur(curOf(x)));/* v316 : cours absent = prix d'achat ; v336 : arrondi à l'euro */L.push({poche:n,x,v});});});return L;}
 function _dayPctOf(x){if(_horsSeanceActif()){const pt=_prixTitre(_ySym(x),x);if(pt&&pt.mention&&pt.dp!=null)return pt.dp;}if(x.dayPct!=null)return x.dayPct;if(x.prevClose>0&&x.cours>0)return (x.cours-x.prevClose)/x.prevClose*100;return null;}
 // Variation du jour, source unique — appelée par la fiche action ET par la page d'une
 // position, pour qu'un même titre ne puisse pas afficher deux chiffres différents.
@@ -6206,7 +6216,9 @@ function _varJour(x,ref){
 //    lundi de septembre), Thanksgiving (4e jeudi de novembre), Noël ; samedi → vendredi, dimanche → lundi, sauf le Nouvel
 //    An un samedi (pas de fermeture le 31 décembre).
 //  Vérifié contre nyse.com/trade/hours-calendars et euronext.com/en/trade/trading-hours-holidays (29/11/2026).
-//  Non calculables : fermetures exceptionnelles (deuil national…), jours propres à Dublin et Milan, autres bourses.
+//  v336 : Francfort (Xetra), Londres, Zurich (SIX), Milan, Madrid (BME), Toronto (TSX) et Tokyo (JPX), règles plus bas.
+//  Non calculables : fermetures exceptionnelles (deuil national, jubilé…), jours propres à Dublin, jours de Milan après 2026,
+//  autres bourses (week-end seulement).
 function _jfPaques(an){const a=an%19,b=Math.floor(an/100),c=an%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),n=h+l-7*m+114;return new Date(an,Math.floor(n/31)-1,(n%31)+1);}
 function _jfCle(d){return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();}
 function _jfDecale(d,n){const z=new Date(d.getFullYear(),d.getMonth(),d.getDate());z.setDate(z.getDate()+n);return z;}
@@ -6216,12 +6228,35 @@ const _jfCache={};
 function _jfFeries(place,an){const k=place+"|"+an;if(_jfCache[k])return _jfCache[k];const S=new Set(),add=d=>S.add(_jfCle(d)),P=_jfPaques(an);
   if(place==="nyse"){const ny=new Date(an,0,1);if(ny.getDay()!==6)add(_jfObserveUS(ny));add(_jfNieme(an,0,1,3));add(_jfNieme(an,1,1,3));add(_jfDecale(P,-2));add(_jfNieme(an,4,1,-1));
     if(an>=2022)add(_jfObserveUS(new Date(an,5,19)));add(_jfObserveUS(new Date(an,6,4)));add(_jfNieme(an,8,1,1));add(_jfNieme(an,10,4,4));add(_jfObserveUS(new Date(an,11,25)));}
-  else if(place==="euronext"||place==="oslo"){[new Date(an,0,1),_jfDecale(P,-2),_jfDecale(P,1),new Date(an,4,1),new Date(an,11,25),new Date(an,11,26)].forEach(add);
-    if(place==="oslo")[_jfDecale(P,-3),_jfDecale(P,39),_jfDecale(P,50),new Date(an,4,17),new Date(an,11,24),new Date(an,11,31)].forEach(add);}
+  else if(["euronext","oslo","milan","bme"].includes(place)){[new Date(an,0,1),_jfDecale(P,-2),_jfDecale(P,1),new Date(an,4,1),new Date(an,11,25),new Date(an,11,26)].forEach(add);
+    if(place==="oslo")[_jfDecale(P,-3),_jfDecale(P,39),_jfDecale(P,50),new Date(an,4,17),new Date(an,11,24),new Date(an,11,31)].forEach(add);
+    if(place==="milan"&&an<=2026)[new Date(an,7,15),new Date(an,11,24),new Date(an,11,31)].forEach(add);/* Milan : jours propres jusqu'en 2026 ; 2027 suit Euronext */}
+  else if(place==="xetra")[new Date(an,0,1),_jfDecale(P,-2),_jfDecale(P,1),new Date(an,4,1),new Date(an,11,24),new Date(an,11,25),new Date(an,11,26),new Date(an,11,31)].forEach(add);
+  else if(place==="six")[new Date(an,0,1),new Date(an,0,2),_jfDecale(P,-2),_jfDecale(P,1),new Date(an,4,1),_jfDecale(P,39),_jfDecale(P,50),new Date(an,7,1),new Date(an,11,24),new Date(an,11,25),new Date(an,11,26),new Date(an,11,31)].forEach(add);
+  else if(place==="lse"){_jfReporte(S,[new Date(an,0,1)]);[_jfDecale(P,-2),_jfDecale(P,1),_jfNieme(an,4,1,1),_jfNieme(an,4,1,-1),_jfNieme(an,7,1,-1)].forEach(add);_jfReporte(S,[new Date(an,11,25),new Date(an,11,26)]);}
+  else if(place==="tsx"){const v=new Date(an,4,24);_jfReporte(S,[new Date(an,0,1)]);[_jfNieme(an,1,1,3),_jfDecale(P,-2),_jfDecale(v,-((v.getDay()+6)%7)),_jfNieme(an,7,1,1),_jfNieme(an,8,1,1),_jfNieme(an,9,1,2)].forEach(add);
+    _jfReporte(S,[new Date(an,6,1)]);_jfReporte(S,[new Date(an,11,25),new Date(an,11,26)]);}
+  else if(place==="tse"){_jfJapon(an).forEach(c=>S.add(c));[new Date(an,0,2),new Date(an,0,3),new Date(an,11,31)].forEach(add);}
   return _jfCache[k]=S;}
+// v336 — un jour férié qui tombe un week-end est reporté au premier jour de semaine libre qui suit (Londres, Toronto) :
+// Noël un samedi → lundi 27, et le 26 un dimanche → mardi 28.
+function _jfReporte(S,dates){const sem=d=>d.getDay()!==0&&d.getDay()!==6;dates.filter(sem).forEach(d=>S.add(_jfCle(d)));
+  dates.filter(d=>!sem(d)).forEach(d=>{let z=d;do{z=_jfDecale(z,1);}while(!sem(z)||S.has(_jfCle(z)));S.add(_jfCle(z));});}
+// v336 — équinoxes au Japon : formule astronomique valable de 1980 à 2099 (la date officielle est publiée chaque février
+// pour l'année suivante par l'Observatoire national ; la formule la retrouve sur 2025-2027).
+function _jfEquinoxe(an,printemps){const k=an-1980;return Math.floor((printemps?20.8431:23.2488)+0.242194*k-Math.floor(k/4));}
+// v336 — jours fériés nationaux du Japon (loi sur les fêtes nationales, règles en vigueur depuis 2020), avec le jour de
+// remplacement (férié un dimanche → premier jour suivant non férié) et le jour pris entre deux fériés.
+function _jfJapon(an){const H=[new Date(an,0,1),_jfNieme(an,0,1,2),new Date(an,1,11),new Date(an,1,23),new Date(an,2,_jfEquinoxe(an,true)),new Date(an,3,29),new Date(an,4,3),new Date(an,4,4),new Date(an,4,5),
+    _jfNieme(an,6,1,3),new Date(an,7,11),_jfNieme(an,8,1,3),new Date(an,8,_jfEquinoxe(an,false)),_jfNieme(an,9,1,2),new Date(an,10,3),new Date(an,10,23)];
+  const N=new Set(H.map(_jfCle));H.filter(d=>d.getDay()===0).forEach(d=>{let z=d;do{z=_jfDecale(z,1);}while(N.has(_jfCle(z)));N.add(_jfCle(z));});
+  for(let z=new Date(an,0,2);z.getFullYear()===an;z=_jfDecale(z,1)){if(z.getDay()!==0&&!N.has(_jfCle(z))&&N.has(_jfCle(_jfDecale(z,-1)))&&N.has(_jfCle(_jfDecale(z,1))))N.add(_jfCle(z));}
+  return N;}
 // bourse d'une ligne, d'après le suffixe de son code (MC.PA…) ; une action en dollars sans suffixe = New York
 function _jfPlace(x){if(!x||x.manual||_estCryptoPosition(x))return null;const s=String(_symYahoo(x)||x.ticker||"").toUpperCase();const m=s.match(/\.([A-Z]+)$/),suf=m?m[1]:"";
-  if(["PA","AS","BR","LS","IR","MI"].includes(suf))return "euronext";if(suf==="OL")return "oslo";if(!suf&&curOf(x)==="USD")return "nyse";return null;}
+  if(_JF_SUFFIXES[suf])return _JF_SUFFIXES[suf];if(!suf&&curOf(x)==="USD")return "nyse";return null;}
+// v336 : suffixe du code → bourse (Dublin, .IR, garde les jours communs d'Euronext)
+const _JF_SUFFIXES={PA:"euronext",AS:"euronext",BR:"euronext",LS:"euronext",IR:"euronext",MI:"milan",OL:"oslo",DE:"xetra",F:"xetra",L:"lse",IL:"lse",SW:"six",VX:"six",MC:"bme",TO:"tsx",V:"tsx",T:"tse"};
 function _jfFerieAujourdhui(x){const p=_jfPlace(x);if(!p)return false;const d=new Date();return _jfFeries(p,d.getFullYear()).has(_jfCle(d));}
 function _bourseFermee(x){if(!x||x.manual||_estCryptoPosition(x))return false;const auj=new Date().toDateString();if(x.quoteTs)return new Date(x.quoteTs).toDateString()!==auj;/* l'heure du cours passe avant le calendrier */const j=new Date().getDay();return j===0||j===6||_jfFerieAujourdhui(x);}
 function _dayLive(x){if(!x||x.manual)return null;if(!x.dayPctAt)return null;if(new Date(x.dayPctAt).toDateString()!==new Date().toDateString())return null;if(_bourseFermee(x))return null;return _dayPctOf(x);}
@@ -9144,12 +9179,12 @@ window._pruCalc=()=>{const g=id=>(document.getElementById(id)||{}).value;_pruVal
 function segHtml(opts,act,fn){return `<div class="segment" role="tablist">`+opts.map(o=>`<button type="button" role="tab" aria-selected="${act===o[0]}" onclick="${fn}('${escAttr(String(o[0]))}')"${act===o[0]?' class="actif"':''}>${esc(o[1])}</button>`).join("")+`</div>`;}
 window.setBSub=v=>{if(bSub==="resume"&&v!=="resume")_resetTools();if(v==="suivi")watchListOpen=null;bSub=v;R();};
 function bourseHtml(){const bl=_bPos();const F0=x=>_nfr(x,0,0);
-let tot=0,inv=0,dayE=0,dayB=0,dayN=0;bl.forEach(r=>{tot+=r.v;inv+=_investiLigne(r.x);const dp=_dayLive(r.x);if(dp!=null&&isFinite(dp)){const b=r.v/(1+dp/100);dayE+=r.v-b;dayB+=b;dayN++;}});
+let tot=0,inv=0,dayE=0,dayB=0,dayN=0;bl.forEach(r=>{tot+=r.v;inv+=_e0(_investiLigne(r.x));/* v336 */const dp=_dayLive(r.x);if(dp!=null&&isFinite(dp)){const b=r.v/(1+dp/100);dayE+=r.v-b;dayB+=b;dayN++;}});
 const pv=tot-inv;const pvPct=inv>0?pv/inv*100:0;const dayPct=(dayN&&tot-dayE>0)?dayE/(tot-dayE)*100:null;/* v335 (Yanis) : sur la valeur totale de la veille, pas sur les seules lignes qui ont bougé */
 let sh=`<div class="fade${bSub==="resume"?" resume-compact":""}">`;/* v298 : la Répartition tient au-dessus de la barre du bas */
 sh+=`<div class="segment clair" role="tablist" style="margin:0 0 ${bSub==="resume"?10:16}px">`+[["resume","Résumé"],["positions","Positions"],["suivi","Outils et suivi"]].map(t=>`<button type="button" role="tab" aria-selected="${bSub===t[0]}" onclick="setBSub('${t[0]}')"${bSub===t[0]?' class="actif"':""}>${t[1]}</button>`).join("")+`</div>`;
 if(!bl.length){const _eb=_envsBourse();sh+=_videOnglet(_eb.length===1?`Ton enveloppe ${esc(_eb[0])} est prête. Ajoute ton premier titre pour suivre son cours.`:_eb.length?"Ajoute ton premier titre pour suivre son cours.":"Tu n'as pas encore de PEA, de compte-titres ni de crypto. Ajoute ton premier titre : on te demandera dans quelle enveloppe le ranger.","Ajouter un titre","_ajouterTitre()")+`</div>`;return sh;}
-const byP={};bl.forEach(r=>{const o=byP[r.poche]=byP[r.poche]||{v:0,inv:0,n:0};o.v+=r.v;o.inv+=_investiLigne(r.x);o.n++;});
+const byP={};bl.forEach(r=>{const o=byP[r.poche]=byP[r.poche]||{v:0,inv:0,n:0};o.v+=r.v;o.inv+=_e0(_investiLigne(r.x));/* v336 */o.n++;});
 const pNames=Object.keys(byP).sort((a,b)=>byP[b].v-byP[a].v);
 const cols=pNames.map(n=>_pocheColor(n));
 if(bSub==="resume"){
@@ -9161,9 +9196,9 @@ sh+=`<div class="tuiles">`
  +_tuile("Depuis le départ","Ce que tes placements ont gagné ou perdu depuis tes achats : leur valeur, moins ce que tu as investi.",`${_sg(pv)}${isPriv()?"•••":F0(Math.abs(pv))+"\u00a0€"}`,_pastilleVar(pv>=0,`${pvPct>=0?"+":""}${vg(pvPct,1)}\u00a0%`))
  +_tuile("Aujourd'hui",dayN?`La variation vient des ${dayN} ligne${dayN>1?"s":""} dont le cours a bougé aujourd'hui : une ligne dont la bourse est fermée compte 0, la crypto bouge tous les jours. Le pourcentage rapporte cette variation à la valeur totale de tes placements à la clôture d'hier (${isPriv()?"•••":fmtE_(tot-dayE)+"\u00a0€"}). Ne bougent pas en séance : les fonds (valeur liquidative), l'épargne salariale, l'assurance vie et les lignes manuelles.`:"Somme des mouvements de marché du jour, uniquement sur tes valeurs cotées et rafraîchies ce jour. Les fonds (VL), livrets et lignes manuelles ne bougent pas en séance : ils ne sont pas comptés ici.",dayPct!=null?`${_sg(dayE)}${isPriv()?"•••":fmtE_(Math.abs(dayE))+"\u00a0€"}`:"—",dayPct!=null?_pastilleVar(dayE>=0,`${dayPct>=0?"+":""}${vg(dayPct,1)}\u00a0%`):`<span style="font-size:var(--fs-legende);color:var(--mut)">dès la prochaine séance</span>`)
  +`</div>`;
-const _it=pNames.map((n,i)=>({nom:n,v:byP[n].v,col:cols[i]}));
+const _it=pNames.map((n,i)=>({nom:n,v:byP[n].v,col:cols[i]}));const _itP=_pctJustes(_it.map(i=>i.v));/* v336 */
 sh+=_titreSection("Répartition par enveloppe","Détail","setBSub('positions')");
-sh+=`<div class="card repartition">${_donutEnveloppes(_it,tot)}<div class="legende-env" style="--ligne-env-h:${_it.length<=4?44:Math.max(28,Math.floor(176/_it.length))}px">${_it.map(it=>`<button type="button" class="ligne-env" onclick="oP('${escAttr(it.nom)}')">${_svgPiece(it.col,26)}<span class="nom">${esc(it.nom)}</span><span class="pct">${vg((it.v/(tot||1))*100,1)}\u00a0%</span></button>`).join("")}</div></div>`;
+sh+=`<div class="card repartition">${_donutEnveloppes(_it,tot)}<div class="legende-env" style="--ligne-env-h:${_it.length<=4?44:Math.max(28,Math.floor(176/_it.length))}px">${_it.map((it,_k)=>`<button type="button" class="ligne-env" onclick="oP('${escAttr(it.nom)}')">${_svgPiece(it.col,26)}<span class="nom">${esc(it.nom)}</span><span class="pct">${vg(_itP[_k],1)}\u00a0%</span></button>`).join("")}</div></div>`;
 sh+=worldMapHtml();
 sh+=`<div style="display:none">`+[["conv","Convertisseur"],["pru","Calcul PRU"]].map(t=>`<span onclick="swiPru=${t[0]==="pru"?"true":"false"};R()" class="choix${(swiPru?(t[0]==="pru"):(t[0]==="conv"))?" actif":""}">${t[1]}</span>`).join("")+`</div>`;
 }
