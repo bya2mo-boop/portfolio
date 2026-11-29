@@ -1812,7 +1812,7 @@ if ('serviceWorker' in navigator) {
 // Clés API sensibles déplacées côté serveur (Worker Cloudflare).
 // Seules les clés Supabase restent ici : l'anon key est conçue pour le client
 // et est sécurisée par les politiques RLS.
-const APP_VERSION = "334";
+const APP_VERSION = "335";
 const WORKER_URL = "https://proud-bar-fc46yahoo-proxy.bya-2mo.workers.dev";
 // Détecteur de mise à jour : l'app installée (PWA) garde souvent l'ancienne
 // version en cache navigateur même après un déploiement → "je déploie mais rien
@@ -2465,7 +2465,7 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden&&_saisieRem
 window.addEventListener("pagehide",()=>{if(_saisieRemplie())_brouillonEcrire();});
 function _brouillonLire(){try{const b=JSON.parse(localStorage.getItem(_BROUILLON_CLE)||"null");if(!b||!b.ctx||!b.t)return null;if(Date.now()-b.t>_BROUILLON_MS){_brouillonEffacer();return null;}return b;}catch(e){return null;}}
 // v334 (Yanis) : « Tu avais commencé à ajouter TTE dans ton PEA. » ; sans ligne choisie, une phrase selon le formulaire.
-function _dansEnv(n){n=String(n||"");return /^(PEA|CTO|PEE|PER|PERCO|PERP)\b|^[Cc]ompte\b|^[Ll]ivret\b/.test(n)?"ton "+n:"« "+n+" »";}
+function _dansEnv(n){n=String(n||"");return /^(PEA|CTO|PEE|PER|PERCO|PERP)\b|^[Cc]ompte\b|^[Ll]ivret\b/.test(n)?"ton "+n:"ton enveloppe "+n;}/* v335 (Yanis) */
 function _brouillonPhrase(b){const c=b.ctx||{},a=c.args||[],ch=b.champs||{};
   if(c.fn==="aPos"){const env=String(a[0]||""),o=a[1]||{};if(o.objet)return "Tu avais commencé à ajouter un objet de valeur.";if(o.manuel)return `Tu avais commencé à ajouter une valeur dans ${_dansEnv(env)}.`;
     const code=(b.choix&&b.choix.sym)?String(b.choix.sym).split(".")[0].toUpperCase():String(ch.mk||"").trim().toUpperCase();return `Tu avais commencé à ajouter ${code||"un titre"} dans ${_dansEnv(env)}.`;}
@@ -4723,12 +4723,12 @@ function _envLignes(p,sel){const P=applyPosSort(p.positions);const _split={};_sp
    const val=_fxConnu(xcur)?(isPriv()?"•••":fmtE_(x.valeur)+"\u00a0€"):(isPriv()?"•••":fmt_(x.qty*_coursValo(x))+" "+xsym);const q=isPriv()?"•••":_nbFr(x.qty);
    // v311 : deux rangs, « CODE · Nom » / valeur, puis « N titres · PRU » / variation (depuis l'achat ou du jour) ; plus de poids
    const nom=_nomCourt(x.titre||x.ticker),vr=_envVarLigne(x,xcur,xsym);
-   return `<div class="ligne-pos" role="button" tabindex="0" data-tk="${escAttr(x.ticker)}" onclick="openFiche('${escAttr(x.ticker)}','${escAttr(sel)}')"><div class="lp-haut"><span class="lp-tk"><span class="lp-code">${esc(x.codeAuto?(x.titre||"Sans nom"):x.ticker)}</span>${!x.codeAuto&&nom&&nom!==x.ticker?`<span class="lp-nom-pos">\u00a0· ${esc(nom)}</span>`:""}${al}</span><span class="lp-val mono">${val}</span></div><div class="lp-bas"><span class="lp-sous">${x.manual?`Non coté · valeur estimée ${_aideMot("noncote")}`:`${q} titre${x.qty>1?"s":""}`}${!(x.manual&&x.codeAuto)&&x.pru>0?` · PRU ${_fmtCours(x.pru)}\u00a0${curSym(_pruCur(x))}`:""}</span><span class="lp-var mono${vr.c?" "+vr.c:""}">${vr.t}</span></div></div>`;}).join("")+`</div>`;}
+   return `<div class="ligne-pos" role="button" tabindex="0" data-tk="${escAttr(x.ticker)}" onclick="openFiche('${escAttr(x.ticker)}','${escAttr(sel)}')"><div class="lp-haut"><span class="lp-tk"><span class="lp-code">${esc(x.codeAuto?(x.titre||"Sans nom"):x.ticker)}</span>${!x.codeAuto&&nom&&nom!==x.ticker?`<span class="lp-nom-pos">\u00a0· ${esc(nom)}</span>`:""}${al}</span><span class="lp-val mono">${val}</span></div><div class="lp-bas"><span class="lp-sous">${x.manual?`Non coté · valeur estimée ${_aideMot("noncote")}`:_estCryptoPosition(x)?`${q} ${esc(x.ticker)}`/* v335 */:`${q} titre${x.qty>1?"s":""}`}${!(x.manual&&x.codeAuto)&&x.pru>0?` · PRU ${_fmtCours(x.pru)}\u00a0${curSym(_pruCur(x))}`:""}</span><span class="lp-var mono${vr.c?" "+vr.c:""}">${vr.t}</span></div></div>`;}).join("")+`</div>`;}
 // v311 : variation d'une ligne d'enveloppe. « Depuis l'achat » : plus-value latente ; « Aujourd'hui » : variation du jour
 // (même règle que le total du jour de Bourse : seulement un cours daté d'aujourd'hui).
 function _envVarLigne(x,xcur,xsym){if(x._coursAttente)return {t:"cours en attente",c:"neutre"};if(x.pruInconnu&&(D.prefs&&D.prefs.envVar)!=="jour")return {t:"",c:"neutre"};/* v317 : pas de versement connu, pas de gain inventé *//* v316 */const jour=(D.prefs&&D.prefs.envVar)==="jour";const fx=_fxConnu(xcur);
  const mt=(v,u)=>isPriv()?"•••":(v>=0?"+":"−")+(u==="€"?fmtE_(Math.abs(v)):fmt_(Math.abs(v)))+"\u00a0"+u;const pc=p=>(p>=0?"+":"−")+vg(Math.abs(p),1)+"\u00a0%";
- if(jour){const dp=_dayLive(x);if(dp==null||!isFinite(dp))return {t:(_bourseFermee(x)&&[0,6].includes(new Date().getDay()))?"bourse fermée":"pas de cours du jour",c:"neutre"};const v=fx?(x.valeur||0):(x.qty||0)*_coursValo(x);const d=v-v/(1+dp/100);
+ if(jour){const dp=_dayLive(x);if(dp==null||!isFinite(dp))return {t:(_bourseFermee(x)&&([0,6].includes(new Date().getDay())||_jfFerieAujourdhui(x)))?"bourse fermée":"pas de cours du jour",c:"neutre"};const v=fx?(x.valeur||0):(x.qty||0)*_coursValo(x);const d=v-v/(1+dp/100);
    return {t:`${mt(d,fx?"€":xsym)} (${pc(dp)})`,c:d>=0?"hausse":"baisse"};}
  const pl=fx?(x.pl||0):_plDevPos(x);return {t:`${mt(pl,fx?"€":xsym)} (${pc(x.plPct||0)})`,c:pl>=0?"hausse":"baisse"};}
 window._envVar=v=>{D.prefs=D.prefs||{};D.prefs.envVar=v;save();};
@@ -6197,7 +6197,33 @@ function _varJour(x,ref){
 // v334 (Yanis) : la variation ne compte que si le COURS est d'aujourd'hui. Avant, dayPctAt (l'heure du chargement) suffisait :
 // un dimanche, la variation de vendredi passait pour celle du jour. Crypto : tous les jours. Heure du cours inconnue : jour de
 // semaine seulement (un jour férié sans heure de cours ne peut pas être reconnu).
-function _bourseFermee(x){if(!x||x.manual||_estCryptoPosition(x))return false;const auj=new Date().toDateString();if(x.quoteTs)return new Date(x.quoteTs).toDateString()!==auj;const j=new Date().getDay();return j===0||j===6;}
+// v335 (Yanis) — jours fériés des bourses, CALCULÉS pour toutes les années (Pâques par la méthode de Meeus-Jones-Butcher) :
+//  - Euronext (Paris, Amsterdam, Bruxelles, Lisbonne ; Dublin et Milan pour leurs jours communs) : 1er janvier, Vendredi
+//    saint, lundi de Pâques, 1er mai, 25 et 26 décembre ; un jour qui tombe un week-end n'est pas reporté ;
+//  - Oslo : les mêmes, plus Jeudi saint, Ascension, lundi de Pentecôte, 17 mai, 24 et 31 décembre ;
+//  - New York (NYSE, Nasdaq) : Nouvel An, Martin Luther King (3e lundi de janvier), Washington (3e lundi de février),
+//    Vendredi saint, Memorial Day (dernier lundi de mai), Juneteenth (19 juin, depuis 2022), 4 juillet, Labor Day (1er
+//    lundi de septembre), Thanksgiving (4e jeudi de novembre), Noël ; samedi → vendredi, dimanche → lundi, sauf le Nouvel
+//    An un samedi (pas de fermeture le 31 décembre).
+//  Vérifié contre nyse.com/trade/hours-calendars et euronext.com/en/trade/trading-hours-holidays (29/11/2026).
+//  Non calculables : fermetures exceptionnelles (deuil national…), jours propres à Dublin et Milan, autres bourses.
+function _jfPaques(an){const a=an%19,b=Math.floor(an/100),c=an%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),n=h+l-7*m+114;return new Date(an,Math.floor(n/31)-1,(n%31)+1);}
+function _jfCle(d){return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();}
+function _jfDecale(d,n){const z=new Date(d.getFullYear(),d.getMonth(),d.getDate());z.setDate(z.getDate()+n);return z;}
+function _jfNieme(an,mois,js,n){if(n>0){const d=new Date(an,mois,1);return new Date(an,mois,1+((js-d.getDay()+7)%7)+(n-1)*7);}const d=new Date(an,mois+1,0);return new Date(an,mois+1,-((d.getDay()-js+7)%7));}
+function _jfObserveUS(d){const j=d.getDay();return j===6?_jfDecale(d,-1):j===0?_jfDecale(d,1):d;}
+const _jfCache={};
+function _jfFeries(place,an){const k=place+"|"+an;if(_jfCache[k])return _jfCache[k];const S=new Set(),add=d=>S.add(_jfCle(d)),P=_jfPaques(an);
+  if(place==="nyse"){const ny=new Date(an,0,1);if(ny.getDay()!==6)add(_jfObserveUS(ny));add(_jfNieme(an,0,1,3));add(_jfNieme(an,1,1,3));add(_jfDecale(P,-2));add(_jfNieme(an,4,1,-1));
+    if(an>=2022)add(_jfObserveUS(new Date(an,5,19)));add(_jfObserveUS(new Date(an,6,4)));add(_jfNieme(an,8,1,1));add(_jfNieme(an,10,4,4));add(_jfObserveUS(new Date(an,11,25)));}
+  else if(place==="euronext"||place==="oslo"){[new Date(an,0,1),_jfDecale(P,-2),_jfDecale(P,1),new Date(an,4,1),new Date(an,11,25),new Date(an,11,26)].forEach(add);
+    if(place==="oslo")[_jfDecale(P,-3),_jfDecale(P,39),_jfDecale(P,50),new Date(an,4,17),new Date(an,11,24),new Date(an,11,31)].forEach(add);}
+  return _jfCache[k]=S;}
+// bourse d'une ligne, d'après le suffixe de son code (MC.PA…) ; une action en dollars sans suffixe = New York
+function _jfPlace(x){if(!x||x.manual||_estCryptoPosition(x))return null;const s=String(_symYahoo(x)||x.ticker||"").toUpperCase();const m=s.match(/\.([A-Z]+)$/),suf=m?m[1]:"";
+  if(["PA","AS","BR","LS","IR","MI"].includes(suf))return "euronext";if(suf==="OL")return "oslo";if(!suf&&curOf(x)==="USD")return "nyse";return null;}
+function _jfFerieAujourdhui(x){const p=_jfPlace(x);if(!p)return false;const d=new Date();return _jfFeries(p,d.getFullYear()).has(_jfCle(d));}
+function _bourseFermee(x){if(!x||x.manual||_estCryptoPosition(x))return false;const auj=new Date().toDateString();if(x.quoteTs)return new Date(x.quoteTs).toDateString()!==auj;/* l'heure du cours passe avant le calendrier */const j=new Date().getDay();return j===0||j===6||_jfFerieAujourdhui(x);}
 function _dayLive(x){if(!x||x.manual)return null;if(!x.dayPctAt)return null;if(new Date(x.dayPctAt).toDateString()!==new Date().toDateString())return null;if(_bourseFermee(x))return null;return _dayPctOf(x);}
 window.setConv=(tk,n)=>{_convWrite(tk,n);save();};
 // v315 — conviction en pièces (décision de Yanis du 27/11) : 0 à 5 pièces par demi-pièce, 2,5 = neutre.
@@ -9119,7 +9145,7 @@ function segHtml(opts,act,fn){return `<div class="segment" role="tablist">`+opts
 window.setBSub=v=>{if(bSub==="resume"&&v!=="resume")_resetTools();if(v==="suivi")watchListOpen=null;bSub=v;R();};
 function bourseHtml(){const bl=_bPos();const F0=x=>_nfr(x,0,0);
 let tot=0,inv=0,dayE=0,dayB=0,dayN=0;bl.forEach(r=>{tot+=r.v;inv+=_investiLigne(r.x);const dp=_dayLive(r.x);if(dp!=null&&isFinite(dp)){const b=r.v/(1+dp/100);dayE+=r.v-b;dayB+=b;dayN++;}});
-const pv=tot-inv;const pvPct=inv>0?pv/inv*100:0;const dayPct=dayB>0?dayE/dayB*100:null;
+const pv=tot-inv;const pvPct=inv>0?pv/inv*100:0;const dayPct=(dayN&&tot-dayE>0)?dayE/(tot-dayE)*100:null;/* v335 (Yanis) : sur la valeur totale de la veille, pas sur les seules lignes qui ont bougé */
 let sh=`<div class="fade${bSub==="resume"?" resume-compact":""}">`;/* v298 : la Répartition tient au-dessus de la barre du bas */
 sh+=`<div class="segment clair" role="tablist" style="margin:0 0 ${bSub==="resume"?10:16}px">`+[["resume","Résumé"],["positions","Positions"],["suivi","Outils et suivi"]].map(t=>`<button type="button" role="tab" aria-selected="${bSub===t[0]}" onclick="setBSub('${t[0]}')"${bSub===t[0]?' class="actif"':""}>${t[1]}</button>`).join("")+`</div>`;
 if(!bl.length){const _eb=_envsBourse();sh+=_videOnglet(_eb.length===1?`Ton enveloppe ${esc(_eb[0])} est prête. Ajoute ton premier titre pour suivre son cours.`:_eb.length?"Ajoute ton premier titre pour suivre son cours.":"Tu n'as pas encore de PEA, de compte-titres ni de crypto. Ajoute ton premier titre : on te demandera dans quelle enveloppe le ranger.","Ajouter un titre","_ajouterTitre()")+`</div>`;return sh;}
@@ -9133,7 +9159,7 @@ sh+=_carteHeros({texte:`<span class="heros-libelle">Valeur de tes placements</sp
 sh+=_fxBandeau();
 sh+=`<div class="tuiles">`
  +_tuile("Depuis le départ","Ce que tes placements ont gagné ou perdu depuis tes achats : leur valeur, moins ce que tu as investi.",`${_sg(pv)}${isPriv()?"•••":F0(Math.abs(pv))+"\u00a0€"}`,_pastilleVar(pv>=0,`${pvPct>=0?"+":""}${vg(pvPct,1)}\u00a0%`))
- +_tuile("Aujourd'hui",dayN?`Montant et pourcentage portent sur le même périmètre : les ${dayN} ligne${dayN>1?"s":""} cotée${dayN>1?"s":""} et mise${dayN>1?"s":""} à jour aujourd'hui, qui valai${dayN>1?"en":""}t ${isPriv()?"•••":fmtE_(dayB)+"\u00a0€"} à la clôture d'hier. Le pourcentage rapporte la variation à ce montant, pas à toute ta bourse (${isPriv()?"•••":fmtE_(tot)+"\u00a0€"}). Ne sont pas comptés : les fonds (valeur liquidative), l'épargne salariale, l'assurance vie, les lignes manuelles et les cours pas encore mis à jour aujourd'hui.`:"Somme des mouvements de marché du jour, uniquement sur tes valeurs cotées et rafraîchies ce jour. Les fonds (VL), livrets et lignes manuelles ne bougent pas en séance : ils ne sont pas comptés ici.",dayPct!=null?`${_sg(dayE)}${isPriv()?"•••":fmtE_(Math.abs(dayE))+"\u00a0€"}`:"—",dayPct!=null?_pastilleVar(dayE>=0,`${dayPct>=0?"+":""}${vg(dayPct,1)}\u00a0%`):`<span style="font-size:var(--fs-legende);color:var(--mut)">dès la prochaine séance</span>`)
+ +_tuile("Aujourd'hui",dayN?`La variation vient des ${dayN} ligne${dayN>1?"s":""} dont le cours a bougé aujourd'hui : une ligne dont la bourse est fermée compte 0, la crypto bouge tous les jours. Le pourcentage rapporte cette variation à la valeur totale de tes placements à la clôture d'hier (${isPriv()?"•••":fmtE_(tot-dayE)+"\u00a0€"}). Ne bougent pas en séance : les fonds (valeur liquidative), l'épargne salariale, l'assurance vie et les lignes manuelles.`:"Somme des mouvements de marché du jour, uniquement sur tes valeurs cotées et rafraîchies ce jour. Les fonds (VL), livrets et lignes manuelles ne bougent pas en séance : ils ne sont pas comptés ici.",dayPct!=null?`${_sg(dayE)}${isPriv()?"•••":fmtE_(Math.abs(dayE))+"\u00a0€"}`:"—",dayPct!=null?_pastilleVar(dayE>=0,`${dayPct>=0?"+":""}${vg(dayPct,1)}\u00a0%`):`<span style="font-size:var(--fs-legende);color:var(--mut)">dès la prochaine séance</span>`)
  +`</div>`;
 const _it=pNames.map((n,i)=>({nom:n,v:byP[n].v,col:cols[i]}));
 sh+=_titreSection("Répartition par enveloppe","Détail","setBSub('positions')");
