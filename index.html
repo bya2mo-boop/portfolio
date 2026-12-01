@@ -23,7 +23,7 @@
    3. Les illustrations ([data-illu]) rétrécissent d'abord quand la place manque, puis disparaissent sous un seuil ;
       le texte et les boutons gardent leur taille. 4. Le défilement n'arrive qu'en dernier recours. */
 function _zoneCalc(ih,vh,vt){ih=Math.round(ih);vh=Math.round(vh);vt=Math.round(vt||0);if(ih-vh>=200)return {haut:0,bas:0,h:ih};let haut=vt,bas=ih-vh-vt;if(!(haut>1&&haut<200))haut=0;if(!(bas>1&&bas<200))bas=0;return {haut:haut,bas:bas,h:ih-haut-bas};}
-function _zoneVisible(){try{const vv=window.visualViewport,ih=window.innerHeight;if(!ih)return;const z=vv?_zoneCalc(ih,vv.height,vv.offsetTop):{haut:0,bas:0,h:ih};const s=document.documentElement.style;
+function _zoneVisible(){try{const vv=window.visualViewport,ih=window.innerHeight||document.documentElement.clientHeight;if(!ih)return;const z=vv?_zoneCalc(ih,vv.height,vv.offsetTop):{haut:0,bas:0,h:ih};const s=document.documentElement.style;
   s.setProperty("--gene-haut",z.haut+"px");s.setProperty("--gene-bas",z.bas+"px");s.setProperty("--ecran-h",z.h+"px");}catch(e){}}
 function _illusAjuster(r){try{(r||document).querySelectorAll("[data-illu]").forEach(el=>{const z=el.parentElement;if(!z)return;const l=+el.dataset.l||el.offsetWidth,h=+el.dataset.h||el.offsetHeight;if(!(l>0&&h>0))return;
   const cs=getComputedStyle(z);const zw=z.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),zh=z.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
@@ -33,10 +33,19 @@ _zoneVisible();
 ["resize","orientationchange","pageshow","focus"].forEach(ev=>window.addEventListener(ev,()=>{_zoneVisible();_illusAjuster(document);}));
 if(window.visualViewport){window.visualViewport.addEventListener("resize",_zoneVisible);window.visualViewport.addEventListener("scroll",_zoneVisible);}
 document.addEventListener("DOMContentLoaded",()=>{_zoneVisible();_illusAjuster(document);});
+/* v338 — navigateurs intégrés aux apps (Snapchat, Instagram, Facebook, WhatsApp…) : la hauteur y est souvent mal lue au
+   chargement et ne se recale qu'après un défilement. On recalcule donc aussi au défilement (une fois par image) et
+   plusieurs fois juste après le chargement. Le clavier (écart de 200 px ou plus) reste ignoré (_zoneCalc). */
+function _navigateurIntegre(ua){ua=ua==null?(navigator.userAgent||""):ua;const m=ua.match(/Snapchat|Instagram|FBAN|FBAV|FB_IAB|FBIOS|WhatsApp|LinkedInApp|Twitter|musical_ly|BytedanceWebview|Line\/|Pinterest|GSA\//);return m?m[0]:"";}
+try{if(_navigateurIntegre())document.documentElement.classList.add("nav-integre");}catch(e){}
+let _zvTic=0;addEventListener("scroll",()=>{if(_zvTic)return;_zvTic=requestAnimationFrame(()=>{_zvTic=0;_zoneVisible();});},{passive:true});
+addEventListener("load",()=>{[150,600,1500,3000].forEach(t=>setTimeout(()=>{_zoneVisible();try{_pilePlacer();}catch(e){}},t));});
 </script>
 <!-- COULEURS-ENTETE-FIN -->
 <link rel="preload" href="fonts/poppins-400-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="preload" href="fonts/poppins-700-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/poppins-500-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/poppins-600-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/poppins-700-latin.woff2" as="font" type="font/woff2" crossorigin><!-- v338 : 500 et 600 aussi (texte qui ne saute plus quand la police arrive) -->
 <link rel="preload" href="fonts/DiamondGrotesk-VF.ttf" as="font" type="font/ttf" crossorigin>
 <title>Convicto</title>
 <style>
@@ -283,16 +292,17 @@ document.addEventListener("DOMContentLoaded",()=>{_zoneVisible();_illusAjuster(d
 --police-montant:"Diamond Grotesk Chiffres","Poppins",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
 /* 2. L'échelle des tailles de texte de la refonte (v262) : 10 tailles, 12 px au minimum (décisions de Margot et
    Yanis, 23/11/2026 ; planche : pour-margot/tailles.html). Les anciens rôles pointent vers la taille correspondante. */
---t-12:12px;
---t-13:13px;
---t-14:14px;
---t-15:15px;
---t-16:16px;
---t-18:18px;
---t-20:20px;
---t-24:24px;
---t-30:30px;
---t-40:40px;
+/* v338 : en rem (1rem = 16 px par défaut) pour suivre la taille de texte du navigateur ; 30 et 40 progressifs (clamp) */
+--t-12:.75rem;
+--t-13:.8125rem;
+--t-14:.875rem;
+--t-15:.9375rem;
+--t-16:1rem;
+--t-18:1.125rem;
+--t-20:1.25rem;
+--t-24:1.5rem;
+--t-30:clamp(1.25rem,.5rem + 6.4vw,1.875rem);
+--t-40:clamp(1.5rem,.5rem + 8.6vw,2.5rem);
 --fs-legende:var(--t-12);/* avant 10 px */
 --fs-petit:var(--t-12);/* avant 11 px */
 --fs-corps:var(--t-13);
@@ -365,7 +375,7 @@ h1:not(.nom-titre),h2:not(.nom-titre),h3:not(.nom-titre),[style*="font-size:var(
 /* v262 : grands montants (24 px et plus) en Diamond Grotesk, chiffres compris. Tous les autres chiffres restent en Poppins. */
 .mono[style*="font-size:var(--fs-titre)"],.mono[style*="font-size:var(--fs-grand)"],.mono[style*="font-size:var(--t-24)"],.mono[style*="font-size:var(--t-30)"],.mono[style*="font-size:var(--t-40)"],.montant-grand,.mono.montant-grand{font-family:var(--police-montant);font-synthesis:none}
 /* v337 — zone visible : zones sûres (encoche, barre d'accueil, bords en paysage) et hauteur utile de l'écran ; voir le script du <head> */
-:root{--zs-haut:env(safe-area-inset-top,0px);--zs-bas:env(safe-area-inset-bottom,0px);--zs-g:env(safe-area-inset-left,0px);--zs-d:env(safe-area-inset-right,0px);--ecran-h:100vh;}
+:root{--zs-haut:env(safe-area-inset-top,0px);--zs-bas:env(safe-area-inset-bottom,0px);--zs-g:env(safe-area-inset-left,0px);--zs-d:env(safe-area-inset-right,0px);--ecran-h:100vh;--fs-montant-ajuste:var(--fs-grand);}/* v338 : taille d'un grand montant rétréci pour tenir (posée par _ajusterMontants) */
 /* ═══ SOCLE-FORMES-FIN ═══ */
 /* ═══ SOCLE-MOUVEMENT-DEBUT ═══════════════════════════════════════════════════════════════════
    Les animations des maquettes (v262), reprises telles quelles : noms, durées et courbes. Branchées sur les écrans
@@ -405,6 +415,15 @@ h1:not(.nom-titre),h2:not(.nom-titre),h3:not(.nom-titre),[style*="font-size:var(
 html.anim-pause .cv-float,html.anim-pause .cv-float2,html.anim-pause .cv-twinkle,html.anim-pause .cv-draw,html.anim-pause .cv-grow,html.anim-pause .cv-growy,html.anim-pause .cv-fondu,html.anim-pause .cv-pulse,html.anim-pause .cv-rise,html.anim-pause .cv-nudge,html.anim-pause .cv-spin,html.anim-pause .cv-load,html.anim-pause .cv-pop{animation-play-state:paused}
 #app.sans-anim .cv-draw,#app.sans-anim .cv-grow,#app.sans-anim .cv-growy,#app.sans-anim .cv-rise,#app.sans-anim .cv-pop,#app.sans-anim .cv-devoile{animation:none}
 @media (prefers-reduced-motion:reduce){.cv-float,.cv-float2,.cv-twinkle,.cv-draw,.cv-grow,.cv-growy,.cv-fondu,.cv-pulse,.cv-rise,.cv-nudge,.cv-spin,.cv-load,.cv-pop,.modal,.cv-devoile{animation:none}}
+/* v338 — pastille « À jour » : le même anneau qui s'élargit, animé en transform et opacity (avant : une ombre recalculée
+   à chaque image, sur tous les écrans) ; roue du geste « tirer pour recharger » : apparaît en fondu */
+.etat-point.cv-pulse{position:relative;z-index:0;animation:none;background:transparent;}
+.etat-point.cv-pulse::before{content:"";position:absolute;inset:0;border-radius:var(--r-rond);background:var(--action);z-index:1;}
+.etat-point.cv-pulse::after{content:"";position:absolute;inset:0;border-radius:var(--r-rond);background:var(--pulse);animation:cvPulseRond var(--duree-pulse) ease-out infinite;}
+@keyframes cvPulseRond{0%{transform:scale(1);opacity:1}100%{transform:scale(3);opacity:0}}
+html.anim-pause .etat-point.cv-pulse::after{animation-play-state:paused;}
+@media (prefers-reduced-motion:reduce){.etat-point.cv-pulse::after{animation:none;opacity:0;}}
+.ptr-roue{opacity:var(--ptr-op,0);transition:opacity .15s;}
 /* ═══ SOCLE-MOUVEMENT-FIN ═══ */
 /* ═══ COMPOSANTS-DEBUT ═══════════════════════════════════════════════════════════════════════
    Les composants communs de l'app. Uniquement des roles du socle (couleurs, polices, tailles,
@@ -431,7 +450,7 @@ html.anim-pause .cv-float,html.anim-pause .cv-float2,html.anim-pause .cv-twinkle
 .btn-x.petit{font-size:var(--fs-corps);}
 .btn-x.danger{color:var(--danger);}
 /* Bouton icone carre (haut d'ecran, inversion de devises) : cadre et contenu bien nets, jamais grises. */
-.btn-ico{display:inline-flex;align-items:center;justify-content:center;background:var(--card);border:1px solid var(--mut);border-radius:var(--r-moyen);color:var(--txt);min-width:34px;height:34px;padding:0 8px;font-size:var(--fs-corps-fort);font-weight:600;cursor:pointer;font-family:inherit;-webkit-appearance:none;appearance:none;opacity:1;}
+.btn-ico{display:inline-flex;align-items:center;justify-content:center;background:var(--card);border:1px solid var(--mut);border-radius:var(--r-moyen);color:var(--txt);min-width:34px;min-height:34px;padding:0 8px;font-size:var(--fs-corps-fort);font-weight:600;cursor:pointer;font-family:inherit;-webkit-appearance:none;appearance:none;opacity:1;}
 .btn-ico:disabled{color:var(--txt);-webkit-text-fill-color:var(--txt);opacity:1;}
 .btn-ico.actif{border-color:var(--action);background:var(--action-f);}
 /* SELECTEURS A PASTILLES (restent en Poppins) : pastille seule (.choix) ou groupe colle (.segment). */
@@ -449,13 +468,13 @@ html.anim-pause .cv-float,html.anim-pause .cv-float2,html.anim-pause .cv-twinkle
 .segment{display:flex;gap:4px;padding:4px;border-radius:var(--r-pilule);background:var(--onglets-f);overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;}
 .segment::-webkit-scrollbar,.onglets-pilules::-webkit-scrollbar{display:none;}
 .segment.rond{display:inline-flex;max-width:100%;}
-.segment>*{flex:1 0 auto;height:40px;padding:0 12px;border:0;border-radius:var(--r-pilule);background:transparent;color:var(--dim);font-family:var(--police-texte);font-size:var(--fs-onglet);font-weight:500;white-space:nowrap;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;-webkit-appearance:none;appearance:none;-webkit-tap-highlight-color:transparent;}
+.segment>*{flex:1 0 auto;min-height:40px;padding:0 12px;border:0;border-radius:var(--r-pilule);background:transparent;color:var(--dim);font-family:var(--police-texte);font-size:var(--fs-onglet);font-weight:500;white-space:nowrap;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;-webkit-appearance:none;appearance:none;-webkit-tap-highlight-color:transparent;}
 .segment>.actif{background:var(--onglet-actif-f);color:var(--onglet-actif-t);font-weight:600;}
 .segment.clair{border-radius:var(--r-grand);}
 .segment.clair>*{border-radius:var(--r-12);}
 .segment.clair>.actif{background:var(--card);color:var(--txt);box-shadow:var(--ombre-legere);}
 .onglets-pilules{display:flex;gap:8px;overflow-x:auto;padding:2px 0 6px;margin-bottom:10px;-webkit-overflow-scrolling:touch;scrollbar-width:none;}
-.onglets-pilules>*{flex-shrink:0;height:40px;padding:0 16px;border-radius:var(--r-pilule);border:1px solid var(--bdr);background:var(--card);color:var(--txt);font-family:var(--police-texte);font-size:var(--fs-onglet);font-weight:500;cursor:pointer;-webkit-appearance:none;appearance:none;-webkit-tap-highlight-color:transparent;}
+.onglets-pilules>*{flex-shrink:0;min-height:40px;padding:0 16px;border-radius:var(--r-pilule);border:1px solid var(--bdr);background:var(--card);color:var(--txt);font-family:var(--police-texte);font-size:var(--fs-onglet);font-weight:500;cursor:pointer;-webkit-appearance:none;appearance:none;-webkit-tap-highlight-color:transparent;}
 .onglets-pilules>.actif{background:var(--onglet-actif-f);border-color:var(--onglet-actif-f);color:var(--onglet-actif-t);font-weight:600;}
 /* PILULES (etiquettes). Les etiquettes de hausse / baisse (_vs) ne passent pas par ici : elles seront revues avec la designeuse. */
 .pilule{display:inline-flex;align-items:center;gap:5px;border-radius:var(--r-pilule);border:1px solid transparent;font-size:var(--fs-petit);font-weight:600;padding:3px 10px;line-height:1.4;white-space:nowrap;}
@@ -561,7 +580,7 @@ html.anim-pause .cv-float,html.anim-pause .cv-float2,html.anim-pause .cv-twinkle
 .heros-sous{font-size:var(--fs-corps-fort);}
 .heros-note{font-size:var(--fs-corps);margin-top:8px;}
 .heros-contenu{display:flex;flex-direction:column;gap:6px;}
-.tuiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto auto auto;column-gap:12px;margin-top:12px;}/* v268 : rangées partagées -> libellé, montant et pastille alignés d'une tuile à l'autre */
+.tuiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr));grid-template-rows:auto auto auto;column-gap:12px;margin-top:12px;}/* v268 : rangées partagées -> libellé, montant et pastille alignés d'une tuile à l'autre */
 .tuile{min-width:0;background:var(--card);border:1px solid var(--bdr);border-radius:var(--r-18);padding:14px 14px 16px;grid-row:span 3;display:grid;grid-template-rows:subgrid;row-gap:10px;align-items:start;}
 .tuile-tete{display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:var(--fs-onglet);color:var(--dim);font-weight:500;}
 .tuile-aide{width:var(--toucher);height:var(--toucher);margin:-12px -12px -12px 0;border:0;background:transparent;color:var(--dim);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;flex-shrink:0;}
@@ -591,24 +610,24 @@ html.anim-pause .cv-float,html.anim-pause .cv-float2,html.anim-pause .cv-twinkle
 .ce-valeur{font-size:var(--fs-corps-fort);font-weight:700;}
 .carte-env>svg:last-child{color:var(--dim);flex-shrink:0;}
 .heros-contenu{position:relative;}
-.bouton-flottant{height:56px;padding:0 22px 0 18px;border-radius:var(--r-18);border:0;background:var(--action);color:var(--sur-action);font-family:var(--police-texte);font-size:var(--fs-bouton);font-weight:700;display:inline-flex;align-items:center;gap:8px;box-shadow:var(--ombre-flottante);cursor:pointer;-webkit-appearance:none;appearance:none;}
+.bouton-flottant{min-height:56px;padding:0 22px 0 18px;border-radius:var(--r-18);border:0;background:var(--action);color:var(--sur-action);font-family:var(--police-texte);font-size:var(--fs-bouton);font-weight:700;display:inline-flex;align-items:center;gap:8px;box-shadow:var(--ombre-flottante);cursor:pointer;-webkit-appearance:none;appearance:none;}
 .bouton-points{width:var(--toucher);height:var(--toucher);border:0;background:transparent;color:var(--dim);display:inline-flex;align-items:center;justify-content:center;padding:0;cursor:pointer;-webkit-appearance:none;appearance:none;}
 .barre-fixe{position:sticky;bottom:calc(var(--hauteur-nav,72px) - 1px);z-index:5;display:flex;gap:8px;padding:12px 16px calc(12px + var(--hauteur-nav-piece,106px) - var(--hauteur-nav,72px) + 8px);margin:0 -16px;background:var(--bg);border-top:1px solid var(--bdr);}/* v301 : plus d'interstice où la page se voyait */
-.barre-fixe>button{flex:1;height:50px;border-radius:var(--r-18);border:1.5px solid var(--txt);background:var(--card);color:var(--txt);font-family:var(--police-texte);font-size:var(--fs-bouton);font-weight:700;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;-webkit-appearance:none;appearance:none;}
+.barre-fixe>button{flex:1;min-height:50px;border-radius:var(--r-18);border:1.5px solid var(--txt);background:var(--card);color:var(--txt);font-family:var(--police-texte);font-size:var(--fs-bouton);font-weight:700;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;-webkit-appearance:none;appearance:none;}
 .barre-fixe>button.principal{flex:1.3;border:0;background:var(--action);color:var(--sur-action);}
 .piece-ignoree{display:block;border-radius:var(--r-rond);border:2px dashed var(--piece-ignoree);box-sizing:border-box;flex-shrink:0;}
-.filtre{flex-shrink:0;height:40px;padding:0 14px;border-radius:var(--r-pilule);border:1px solid var(--bdr);background:var(--card);color:var(--txt);font-family:var(--police-texte);font-size:var(--fs-onglet);font-weight:600;display:inline-flex;align-items:center;gap:8px;cursor:pointer;-webkit-appearance:none;appearance:none;}
+.filtre{flex-shrink:0;min-height:40px;padding:0 14px;border-radius:var(--r-pilule);border:1px solid var(--bdr);background:var(--card);color:var(--txt);font-family:var(--police-texte);font-size:var(--fs-onglet);font-weight:600;display:inline-flex;align-items:center;gap:8px;cursor:pointer;-webkit-appearance:none;appearance:none;}
 .filtre.actif{background:var(--onglet-actif-f);border-color:var(--onglet-actif-f);color:var(--onglet-actif-t);}
-.filtre-n{min-width:20px;height:20px;padding:0 6px;border-radius:var(--r-pilule);background:var(--onglets-f);color:var(--txt);font-size:var(--fs-petit);font-weight:700;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;}
+.filtre-n{min-width:20px;min-height:20px;padding:0 6px;border-radius:var(--r-pilule);background:var(--onglets-f);color:var(--txt);font-size:var(--fs-petit);font-weight:700;display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;}
 .filtre.actif .filtre-n{background:var(--compteur-f);color:var(--txt);}
 .pastille-distance{font-size:var(--fs-petit);font-weight:600;color:var(--dim);white-space:nowrap;}
-.badge-cible{height:26px;padding:0 9px;border-radius:var(--r-pilule);background:var(--badge-f);color:var(--badge-t);font-size:var(--fs-petit);font-weight:700;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;}
+.badge-cible{min-height:26px;padding:0 9px;border-radius:var(--r-pilule);background:var(--badge-f);color:var(--badge-t);font-size:var(--fs-petit);font-weight:700;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;}
 .badge-cible svg{display:block;flex-shrink:0;}
 /* COURS (v266) : mention hors séance à côté du prix, heure du cours, ligne hors séance à part */
 .mention-hs{font-size:var(--fs-petit);font-weight:600;color:var(--dim);}
 .heure-cours{font-size:var(--fs-legende);color:var(--dim);margin:-8px 0 10px;}
 .ligne-hs{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:var(--fs-petit);color:var(--dim);margin:-4px 0 12px;}
-.hs-aide{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:var(--r-rond);background:var(--bdr);color:var(--dim);font-size:var(--fs-legende);font-weight:700;cursor:pointer;}
+.hs-aide{display:inline-flex;align-items:center;justify-content:center;width:1rem;min-height:16px;border-radius:var(--r-rond);background:var(--bdr);color:var(--dim);font-size:var(--fs-legende);font-weight:700;cursor:pointer;}
 /* ENVELOPPE (v268, maquette) */
 .entete-detail{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:12px 0 0;}
 .entete-detail .retour{margin:0 0 0 -8px;}
@@ -616,7 +635,7 @@ html.anim-pause .cv-float,html.anim-pause .cv-float2,html.anim-pause .cv-twinkle
 .env-tete-texte{display:flex;flex-direction:column;min-width:0;}
 .env-titre{margin:0;font-family:var(--police-titre);font-synthesis:none;font-weight:400;font-size:var(--fs-titre);line-height:1.2;}
 .env-sous{font-size:var(--fs-corps-fort);color:var(--dim);}
-.env-tuiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:16px;}
+.env-tuiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr));gap:10px;margin-top:16px;}
 .env-tuile{background:var(--card);border:1px solid var(--bdr);border-radius:var(--r-18);padding:12px 14px;grid-row:span 3;display:grid;grid-template-rows:subgrid;row-gap:4px;align-content:start;min-width:0;}/* v269 : rangées partagées */
 .et-lib{font-size:var(--fs-corps);color:var(--dim);font-weight:600;}
 .et-val{font-size:var(--fs-montant);color:var(--txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
@@ -627,7 +646,7 @@ html.anim-pause .cv-float,html.anim-pause .cv-float2,html.anim-pause .cv-twinkle
 .er-tete{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px;}
 .er-titre{font-size:var(--fs-corps-fort);font-weight:600;}
 .bascule-graphe{display:flex;gap:2px;padding:3px;border-radius:var(--r-pilule);background:var(--onglets-f);}
-.bascule-graphe button{height:36px;padding:0 12px;border:0;border-radius:var(--r-pilule);background:transparent;color:var(--dim);font-family:var(--police-texte);font-size:var(--fs-corps);font-weight:600;display:flex;align-items:center;gap:6px;cursor:pointer;}
+.bascule-graphe button{min-height:36px;padding:0 12px;border:0;border-radius:var(--r-pilule);background:transparent;color:var(--dim);font-family:var(--police-texte);font-size:var(--fs-corps);font-weight:600;display:flex;align-items:center;gap:6px;cursor:pointer;}
 .bascule-graphe button.actif{background:var(--onglet-actif-f);color:var(--onglet-actif-t);}
 .er-corps{display:flex;align-items:flex-start;gap:18px;}
 .env-barre{margin:0 0 12px;}
@@ -639,7 +658,7 @@ html.anim-pause .cv-float,html.anim-pause .cv-float2,html.anim-pause .cv-twinkle
 .lp-carre{width:10px;height:10px;border-radius:var(--r-petit);display:block;flex-shrink:0;}
 .lp-nom{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .lp-pct{font-weight:700;font-variant-numeric:tabular-nums;}
-.bouton-tri{display:flex;align-items:center;gap:6px;height:40px;padding:0 14px;border-radius:var(--r-pilule);border:1px solid var(--bdr);background:var(--card);color:var(--txt);font-family:var(--police-texte);font-size:var(--fs-onglet);font-weight:600;cursor:pointer;}
+.bouton-tri{display:flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:var(--r-pilule);border:1px solid var(--bdr);background:var(--card);color:var(--txt);font-family:var(--police-texte);font-size:var(--fs-onglet);font-weight:600;cursor:pointer;}
 .choix-feuille{display:block;width:100%;text-align:left;min-height:var(--toucher);padding:0 4px;border:0;border-top:1px solid var(--sep);background:none;color:var(--txt);font-family:var(--police-texte);font-size:var(--fs-bouton);cursor:pointer;}
 .choix-feuille.actif{font-weight:700;}
 .liste-pos{padding:4px 16px;}
@@ -659,9 +678,9 @@ html.anim-pause .cv-float,html.anim-pause .cv-float2,html.anim-pause .cv-twinkle
 /* v311 (Yanis) : montants au bord droit de la carte ; la réserve de 72 px pour le bouton rond est retirée */
 .fab-zone>*{pointer-events:auto;}
 /* OUTILS ET SUIVI (v268, maquette) */
-.champ-recherche{width:100%;display:flex;align-items:center;gap:10px;height:52px;padding:0 16px;margin:0 0 4px;border-radius:var(--r-18);background:var(--card);border:1.5px solid var(--action);color:var(--dim);font-family:var(--police-texte);font-size:var(--fs-bouton);text-align:left;cursor:pointer;}
+.champ-recherche{width:100%;display:flex;align-items:center;gap:10px;min-height:52px;padding:0 16px;margin:0 0 4px;border-radius:var(--r-18);background:var(--card);border:1.5px solid var(--action);color:var(--dim);font-family:var(--police-texte);font-size:var(--fs-bouton);text-align:left;cursor:pointer;}
 .champ-recherche svg{color:var(--txt);flex-shrink:0;}
-.grille-outils{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
+.grille-outils{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr));gap:12px;}
 .carte-outil{display:flex;flex-direction:column;gap:10px;padding:12px 12px 16px;border-radius:var(--r-carte);background:var(--card);border:1px solid var(--bdr);color:var(--txt);font-family:var(--police-texte);text-align:left;cursor:pointer;}
 .co-illus{border-radius:var(--r-grand);padding:6px 8px;overflow:hidden;}
 .co-scene{height:72px;position:relative;}
@@ -676,7 +695,7 @@ html.anim-pause .cv-float,html.anim-pause .cv-float2,html.anim-pause .cv-twinkle
 .ls-texte{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;}
 .ls-titre{font-size:var(--fs-sous-titre);font-weight:700;}
 .ls-sous{font-size:var(--fs-onglet);color:var(--dim);}
-.ls-compte{min-width:28px;height:28px;padding:0 8px;border-radius:var(--r-pilule);background:var(--hausse);color:var(--sur-hausse);font-size:var(--fs-onglet);font-weight:700;display:flex;align-items:center;justify-content:center;box-sizing:border-box;}
+.ls-compte{min-width:28px;min-height:28px;padding:0 8px;border-radius:var(--r-pilule);background:var(--hausse);color:var(--sur-hausse);font-size:var(--fs-onglet);font-weight:700;display:flex;align-items:center;justify-content:center;box-sizing:border-box;}
 .ligne-suivi>svg:last-child{color:var(--dim);flex-shrink:0;}
 /* FICHE DU TITRE (v269, maquette B1) */
 .pilule-suivre{height:var(--toucher);padding:0 14px;border-radius:var(--r-pilule);border:1px solid var(--bdr);background:var(--card);color:var(--txt);display:flex;align-items:center;gap:6px;font-family:var(--police-texte);font-size:var(--fs-onglet);font-weight:600;cursor:pointer;}
@@ -688,7 +707,7 @@ html.anim-pause .cv-float,html.anim-pause .cv-float2,html.anim-pause .cv-twinkle
 .fiche-prix-ligne{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:10px 0 12px;}
 .fiche-prix{font-size:var(--fs-grand);line-height:1.1;}
 .mp-enveloppes{margin-bottom:12px;}
-.mp-tuiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:8px;row-gap:8px;}
+.mp-tuiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr));column-gap:8px;row-gap:8px;}
 .mp-tuiles>div{background:var(--card);border:1px solid var(--bdr);border-radius:var(--r-18);padding:12px 14px;grid-row:span 3;display:grid;grid-template-rows:subgrid;row-gap:4px;align-content:start;min-width:0;}
 .mp-lib{font-size:var(--fs-corps);color:var(--dim);font-weight:600;}
 .mp-val{font-size:var(--fs-sous-titre);font-weight:700;font-variant-numeric:tabular-nums;color:var(--txt);}
@@ -724,7 +743,7 @@ html.anim-pause .cv-float,html.anim-pause .cv-float2,html.anim-pause .cv-twinkle
 #aBulleHaut strong{font-size:var(--fs-onglet);}
 .cg-erreur{background:var(--inp);border:1px solid var(--bdr);border-radius:var(--r-moyen);padding:26px 14px;text-align:center;font-size:var(--fs-corps);color:var(--dim);line-height:1.6;}
 .periodes{display:flex;gap:2px;padding:4px;margin-top:10px;border-radius:var(--r-pilule);background:var(--onglets-f);}
-.periodes button{flex:1;height:28px;border:0;border-radius:var(--r-pilule);background:transparent;color:var(--dim);font-family:var(--police-texte);font-size:var(--fs-onglet);font-weight:500;padding:0 6px;cursor:pointer;}
+.periodes button{flex:1;min-height:28px;border:0;border-radius:var(--r-pilule);background:transparent;color:var(--dim);font-family:var(--police-texte);font-size:var(--fs-onglet);font-weight:500;padding:0 6px;cursor:pointer;}
 .periodes button.actif{background:var(--onglet-actif-f);color:var(--onglet-actif-t);font-weight:600;}
 .tuiles-graphe{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:8px;margin-top:10px;}
 .tuiles-graphe>div{background:var(--card);border:1px solid var(--bdr);border-radius:var(--r-18);padding:12px 10px;grid-row:span 2;display:grid;grid-template-rows:subgrid;row-gap:4px;align-content:start;min-width:0;}
@@ -768,7 +787,7 @@ html.anim-pause .cv-float,html.anim-pause .cv-float2,html.anim-pause .cv-twinkle
 .cq-piste>div{height:8px;border-radius:var(--r-pilule);}
 .cq-phrase{margin:12px 0 0;font-size:var(--fs-onglet);line-height:1.4286;}
 .cq-mention{margin:6px 0 0;font-size:var(--fs-legende);line-height:1.3333;color:var(--dim);}
-.tuiles-fond{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+.tuiles-fond{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr));gap:8px;}
 .tuile-fond{min-width:0;margin:0;background:var(--card);border:1px solid var(--bdr);border-radius:var(--r-18);padding:12px 14px;grid-row:span 3;display:grid;grid-template-rows:subgrid;row-gap:4px;align-content:start;text-align:left;font-family:var(--police-texte);color:var(--txt);}
 button.tuile-fond{cursor:pointer;}
 .tf-lib{display:block;font-size:var(--fs-corps);color:var(--dim);font-weight:600;}
@@ -778,7 +797,7 @@ button.tuile-fond{cursor:pointer;}
 .tf-val.hausse{color:var(--positif);}
 .tf-periode{font-size:var(--fs-legende);color:var(--dim);line-height:1.3333;}
 .tf-val.baisse{color:var(--baisse);}
-.an-chiffres{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:10px;}
+.an-chiffres{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr));gap:10px;margin-top:10px;}
 .an-col{display:flex;flex-direction:column;gap:2px;align-items:flex-start;min-width:0;}
 .an-ecart{gap:4px;}
 .an-lib{font-size:var(--fs-corps);color:var(--dim);}
@@ -817,12 +836,12 @@ button.tuile-fond{cursor:pointer;}
 .sous-outil{font-size:var(--fs-onglet);color:var(--dim);}
 .carte-outil{padding:16px;margin-top:14px;}
 .champs-outil{display:flex;flex-direction:column;gap:14px;}
-.grille-champs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
+.grille-champs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr));gap:12px;}
 .champ-outil{display:flex;flex-direction:column;gap:6px;min-width:0;}
 .champ-outil-lib{font-size:var(--fs-onglet);font-weight:600;color:var(--dim);}
 .champ-outil-ligne{display:flex;align-items:center;gap:10px;min-width:0;}
-.champ-outil-input{flex:1;min-width:0;height:52px;border-radius:var(--r-grand);border:1.5px solid var(--bdr);background:var(--card);padding:0 16px;font-family:var(--police-texte);font-size:var(--fs-sous-titre);font-weight:600;color:var(--txt);box-sizing:border-box;}
-.champ-outil-unite{font-size:var(--fs-corps-fort);color:var(--dim);font-weight:600;width:34px;flex-shrink:0;}
+.champ-outil-input{flex:1;min-width:0;min-height:52px;border-radius:var(--r-grand);border:1.5px solid var(--bdr);background:var(--card);padding:0 16px;font-family:var(--police-texte);font-size:var(--fs-sous-titre);font-weight:600;color:var(--txt);box-sizing:border-box;}
+.champ-outil-unite{font-size:var(--fs-corps-fort);color:var(--dim);font-weight:600;width:2.125rem;flex-shrink:0;}
 .pru-signe{width:150px;flex-shrink:0;}
 .carte-heros-outil{position:relative;overflow:hidden;margin-top:12px;border-radius:var(--r-carte);background:var(--fond-navy);color:var(--texte-lune);padding:18px;display:flex;flex-direction:column;}
 .piece-outil{position:absolute;right:14px;top:14px;}
@@ -830,12 +849,12 @@ button.tuile-fond{cursor:pointer;}
 .ho-montant{font-weight:400;font-size:var(--fs-grand);line-height:1.15;margin-top:2px;}
 .ho-duree{font-size:var(--fs-titre);line-height:1.3333;}
 .ho-sous{font-size:var(--fs-corps);color:var(--texte-sur-navy);margin-top:2px;}
-.conv-montant{height:64px;border-radius:var(--r-grand);border:1.5px solid var(--trait-emeraude);background:var(--card);padding:0 18px;font-weight:400;font-size:var(--fs-titre);color:var(--txt);box-sizing:border-box;width:100%;}
+.conv-montant{min-height:64px;border-radius:var(--r-grand);border:1.5px solid var(--trait-emeraude);background:var(--card);padding:0 18px;font-weight:400;font-size:var(--fs-titre);color:var(--txt);box-sizing:border-box;width:100%;}
 .conv-devises{display:flex;align-items:center;gap:10px;margin-top:12px;}
-.devise-btn{flex:1;min-width:0;height:52px;border-radius:var(--r-grand);border:1px solid var(--bdr);background:var(--fond-lune);color:var(--txt);font-family:var(--police-texte);font-size:var(--fs-bouton);font-weight:700;display:flex;align-items:center;justify-content:space-between;padding:0 14px;cursor:pointer;}
+.devise-btn{flex:1;min-width:0;min-height:52px;border-radius:var(--r-grand);border:1px solid var(--bdr);background:var(--fond-lune);color:var(--txt);font-family:var(--police-texte);font-size:var(--fs-bouton);font-weight:700;display:flex;align-items:center;justify-content:space-between;padding:0 14px;cursor:pointer;}
 .bouton-inverser{width:52px;height:52px;flex-shrink:0;border-radius:var(--r-pilule);border:0;background:var(--fond-navy);color:var(--heros-accent);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;}
 .montants-rapides{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;}
-.montants-rapides button{height:40px;padding:0 14px;border-radius:var(--r-pilule);border:1px solid var(--bdr);background:var(--card);color:var(--txt);font-family:var(--police-texte);font-size:var(--fs-onglet);font-weight:600;cursor:pointer;}
+.montants-rapides button{min-height:40px;padding:0 14px;border-radius:var(--r-pilule);border:1px solid var(--bdr);background:var(--card);color:var(--txt);font-family:var(--police-texte);font-size:var(--fs-onglet);font-weight:600;cursor:pointer;}
 .conv-resultat{margin-top:12px;border-radius:var(--r-carte);background:var(--fond-menthe);color:var(--texte-navy);padding:18px;display:flex;align-items:center;gap:14px;}
 .cvr-montants{flex:1;text-align:right;display:flex;flex-direction:column;min-width:0;}
 .cvr-montant{font-weight:400;font-size:var(--fs-titre);line-height:1.3333;}
@@ -860,7 +879,7 @@ button.tuile-fond{cursor:pointer;}
 .moins{display:inline-block;text-align:center;transform-origin:50% 50%;}
 /* v276 — Comparer (maquette B7) et Liste de suivi (maquette B9) */
 .cmp-puces{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;}
-.cmp-puce{height:40px;padding:0 6px 0 14px;border-radius:var(--r-pilule);border:1.5px solid;color:var(--txt);font-size:var(--fs-onglet);font-weight:700;display:inline-flex;align-items:center;gap:6px;}
+.cmp-puce{min-height:40px;padding:0 6px 0 14px;border-radius:var(--r-pilule);border:1.5px solid;color:var(--txt);font-size:var(--fs-onglet);font-weight:700;display:inline-flex;align-items:center;gap:6px;}
 .cmp-point{width:10px;height:10px;border-radius:var(--r-pilule);display:block;flex-shrink:0;}
 .cmp-retirer{width:30px;height:30px;border:0;background:transparent;color:var(--txt);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;}
 .cmp-ajouter{width:40px;height:40px;border-radius:var(--r-pilule);border:1.5px dashed var(--trait-emeraude);background:var(--fond-menthe-claire);color:var(--txt);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;}
@@ -910,11 +929,11 @@ button.tuile-fond{cursor:pointer;}
 .rech-roue{width:16px;height:16px;border-radius:var(--r-rond);border:2px solid var(--bdr);border-top-color:var(--txt);animation:rechRoue .8s linear infinite;}
 @keyframes rechRoue{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.rech-roue{animation:none}}
-.rech-faux-champ{display:flex;align-items:center;gap:10px;width:100%;height:48px;padding:0 12px;border-radius:var(--r-grand);border:1.5px solid var(--bdr);background:var(--card);color:var(--dim);font-family:var(--police-texte);font-size:var(--fs-corps);text-align:left;cursor:pointer;}
+.rech-faux-champ{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;padding:0 12px;border-radius:var(--r-grand);border:1.5px solid var(--bdr);background:var(--card);color:var(--dim);font-family:var(--police-texte);font-size:var(--fs-corps);text-align:left;cursor:pointer;}
 .rech-faux-champ.sans-bord{border:0;height:40px;padding:0;background:transparent;}
 .insecable{white-space:nowrap;}
-.type-ok{margin-left:6px;height:24px;padding:0 10px;border-radius:var(--r-pilule);border:1px solid var(--txt);background:var(--card);color:var(--txt);font-family:var(--police-texte);font-size:var(--fs-legende);font-weight:700;cursor:pointer;vertical-align:1px;}
-.plan-devise-val{display:flex;align-items:center;height:36px;padding:0 14px;border-radius:var(--r-pilule);background:var(--onglets-f);font-size:var(--fs-onglet);font-weight:600;}
+.type-ok{margin-left:6px;min-height:24px;padding:0 10px;border-radius:var(--r-pilule);border:1px solid var(--txt);background:var(--card);color:var(--txt);font-family:var(--police-texte);font-size:var(--fs-legende);font-weight:700;cursor:pointer;vertical-align:1px;}
+.plan-devise-val{display:flex;align-items:center;min-height:36px;padding:0 14px;border-radius:var(--r-pilule);background:var(--onglets-f);font-size:var(--fs-onglet);font-weight:600;}
 .decalage-liste{padding:12px 16px;margin-bottom:12px;}
 /* v281 — séance 8, contenu */
 .evol-tete{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px;}
@@ -935,7 +954,7 @@ button.tuile-fond{cursor:pointer;}
 .cal-pic{font-size:var(--fs-corps);color:var(--dim);}
 .cal-barres{display:flex;gap:4px;margin-top:10px;}
 .cal-mois{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;min-width:0;}
-.cal-val{font-size:var(--fs-legende);font-weight:700;height:16px;}
+.cal-val{font-size:var(--fs-legende);font-weight:700;min-height:16px;}
 .cal-piste{width:100%;height:110px;display:flex;align-items:flex-end;}
 .cal-barre{width:100%;border-radius:var(--r-moyen);background:var(--fond-bleu);}
 .cal-barre.vide{background:var(--inp);}
@@ -945,7 +964,7 @@ button.tuile-fond{cursor:pointer;}
 .div-histo{display:flex;align-items:center;gap:10px;min-height:42px;font-size:var(--fs-onglet);}
 .div-histo+.div-histo{border-top:1px solid var(--bdr);}
 .div-histo-date{color:var(--dim);white-space:nowrap;}
-.div-histo-env{height:22px;padding:0 8px;border-radius:var(--r-pilule);font-size:var(--fs-legende);font-weight:600;display:inline-flex;align-items:center;white-space:nowrap;}
+.div-histo-env{min-height:22px;padding:0 8px;border-radius:var(--r-pilule);font-size:var(--fs-legende);font-weight:600;display:inline-flex;align-items:center;white-space:nowrap;}
 .div-histo-tk{flex:1;font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis;}
 .div-histo-mt{font-weight:700;white-space:nowrap;}
 .div-histo-options{width:36px;height:36px;flex-shrink:0;border:0;background:transparent;color:var(--dim);padding:0;display:flex;align-items:center;justify-content:center;cursor:pointer;}
@@ -994,7 +1013,7 @@ button.tuile-fond{cursor:pointer;}
 .rep-pct{font-weight:700;}
 .actifs-tete{display:flex;justify-content:space-between;align-items:center;margin:26px 0 10px;}
 .actifs-tete .titre-section-an{margin:0;}
-.organiser{display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 14px;border-radius:var(--r-pilule);border:1px solid var(--bdr);background:var(--card);color:var(--txt);font-family:var(--police-texte);font-size:var(--fs-onglet);font-weight:600;cursor:pointer;}
+.organiser{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:var(--r-pilule);border:1px solid var(--bdr);background:var(--card);color:var(--txt);font-family:var(--police-texte);font-size:var(--fs-onglet);font-weight:600;cursor:pointer;}
 .actifs-liste{display:flex;flex-direction:column;gap:10px;}
 .carte-actif{display:flex;align-items:center;gap:14px;padding:14px 12px 14px 16px;background:var(--card);border:1px solid var(--bdr);border-radius:var(--r-carte);cursor:pointer;}
 .carte-actif.hors-total{border:1.5px dashed var(--trait-graph-gris-clair);}
@@ -1007,19 +1026,19 @@ button.tuile-fond{cursor:pointer;}
 .actif-montant{font-size:var(--fs-sous-titre);font-weight:700;white-space:nowrap;}
 .suivi-a-part{display:flex;align-items:center;gap:10px;margin:18px 0 8px;font-size:var(--fs-corps);color:var(--dim);}
 .suivi-a-part::before,.suivi-a-part::after{content:"";flex:1;height:1px;background:var(--bdr);}
-.ajout-actif{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:54px;margin-top:14px;border-radius:var(--r-18);border:1.5px dashed var(--action);background:var(--fond-menthe-claire);color:var(--txt);font-family:var(--police-texte);font-size:var(--fs-bouton);font-weight:700;cursor:pointer;}
+.ajout-actif{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:54px;margin-top:14px;border-radius:var(--r-18);border:1.5px dashed var(--action);background:var(--fond-menthe-claire);color:var(--txt);font-family:var(--police-texte);font-size:var(--fs-bouton);font-weight:700;cursor:pointer;}
 /* v285 — séance 11a : Actus */
 .filtres-actu{display:flex;gap:8px;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:2px 0 2px;margin:0 -2px;}
 .filtres-actu::-webkit-scrollbar{display:none;}
-.filtre-actu{flex-shrink:0;display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 14px;border-radius:var(--r-pilule);border:1px solid var(--bdr);background:var(--card);color:var(--txt);font-family:var(--police-texte);font-size:var(--fs-onglet);font-weight:600;cursor:pointer;}
+.filtre-actu{flex-shrink:0;display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border-radius:var(--r-pilule);border:1px solid var(--bdr);background:var(--card);color:var(--txt);font-family:var(--police-texte);font-size:var(--fs-onglet);font-weight:600;cursor:pointer;}
 .filtre-actu.actif{background:var(--fond-navy);border-color:var(--trait-navy);color:var(--texte-lune);}
-.filtre-actu .filtre-n{display:inline-flex;align-items:center;height:20px;padding:0 6px;border-radius:var(--r-pilule);background:var(--inp);color:var(--txt);font-size:var(--fs-legende);font-weight:700;}
+.filtre-actu .filtre-n{display:inline-flex;align-items:center;min-height:20px;padding:0 6px;border-radius:var(--r-pilule);background:var(--inp);color:var(--txt);font-size:var(--fs-legende);font-weight:700;}
 .filtre-actu.actif .filtre-n{background:var(--action);color:var(--sur-action);}
 .actus-groupe{display:flex;flex-direction:column;gap:8px;}
 .actus-jour{margin:18px 2px 2px;font-family:var(--police-titre);font-synthesis:none;font-weight:400;font-size:var(--fs-section);line-height:1.3;}
 .carte-actu-c{display:flex;flex-direction:column;gap:6px;padding:12px 12px 12px 16px;background:var(--card);border:1px solid var(--bdr);border-radius:var(--r-20);color:var(--txt);text-decoration:none;}
 .ca-ligne{display:flex;align-items:center;gap:8px;}
-.ca-tk{display:inline-flex;align-items:center;height:24px;padding:0 9px;border-radius:var(--r-pilule);background:var(--fond-bleu-pale);color:var(--texte-bleu-fonce);font-size:var(--fs-legende);font-weight:700;}
+.ca-tk{display:inline-flex;align-items:center;min-height:24px;padding:0 9px;border-radius:var(--r-pilule);background:var(--fond-bleu-pale);color:var(--texte-bleu-fonce);font-size:var(--fs-legende);font-weight:700;}
 .ca-ligne .pastille-var{font-size:var(--fs-legende);}
 .ca-espace{flex:1;}
 .ca-quand{font-size:var(--fs-legende);color:var(--dim);white-space:nowrap;}
@@ -1030,16 +1049,16 @@ button.tuile-fond{cursor:pointer;}
 .carte-actu-c.empilee{margin-bottom:8px;}
 .carte-actu-c.empilee::after{content:"";position:absolute;left:10px;right:10px;bottom:-7px;height:16px;border-radius:0 0 var(--r-18) var(--r-18);background:var(--card);border:1px solid var(--bdr);border-top:0;z-index:-1;}
 .ca-non-lu{width:8px;height:8px;flex-shrink:0;border-radius:var(--r-rond);background:var(--action);}
-.ca-autres{align-self:flex-start;display:inline-flex;align-items:center;height:26px;padding:0 10px;border-radius:var(--r-pilule);background:var(--bg);font-size:var(--fs-legende);font-weight:600;color:var(--txt);}
+.ca-autres{align-self:flex-start;display:inline-flex;align-items:center;min-height:26px;padding:0 10px;border-radius:var(--r-pilule);background:var(--bg);font-size:var(--fs-legende);font-weight:600;color:var(--txt);}
 /* v287 — séance 12 : Conviction */
 .carnets-titre{margin:22px 2px 10px;font-size:var(--fs-montant);line-height:1.25;}
-.carnets-grille{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;}
+.carnets-grille{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr));gap:12px;}
 .carnet{display:flex;flex-direction:column;gap:10px;padding:12px 12px 16px;border-radius:var(--r-carte);background:var(--card);border:1px solid var(--bdr);color:var(--txt);text-align:left;font-family:var(--police-texte);cursor:pointer;min-width:0;}
 .carnet.large{grid-column:1 / -1;flex-direction:row;align-items:center;gap:14px;padding:12px 14px 12px 12px;}
 .carnet-illus{position:relative;border-radius:var(--r-grand);padding:6px 8px;}
 .carnet.large .carnet-illus{width:112px;flex-shrink:0;padding:6px 4px;}
 .carnet-illus svg{display:block;width:100%;}
-.carnet-compte{position:absolute;right:10px;top:10px;display:inline-flex;align-items:center;height:26px;padding:0 8px;border-radius:var(--r-pilule);background:var(--fond-navy);color:var(--texte-lune);font-size:var(--fs-legende);font-weight:700;}
+.carnet-compte{position:absolute;right:10px;top:10px;display:inline-flex;align-items:center;min-height:26px;padding:0 8px;border-radius:var(--r-pilule);background:var(--fond-navy);color:var(--texte-lune);font-size:var(--fs-legende);font-weight:700;}
 .carnet-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;padding:0 4px;}
 .carnet-titre{font-family:var(--police-titre);font-synthesis:none;font-weight:400;font-size:var(--fs-sous-titre);line-height:1.2222;}
 .carnet-sous{font-size:var(--fs-onglet);line-height:1.3571;color:var(--dim);}
@@ -1056,9 +1075,9 @@ button.tuile-fond{cursor:pointer;}
 .surv-sous{font-size:var(--fs-corps);color:var(--dim);}
 .surv-ligne{display:flex;align-items:center;gap:10px;min-height:48px;cursor:pointer;}
 .surv-ligne+.surv-ligne{border-top:1px solid var(--bdr);}
-.surv-tk{width:64px;flex-shrink:0;font-size:var(--fs-corps-fort);font-weight:700;overflow:hidden;text-overflow:ellipsis;}
+.surv-tk{width:4rem;flex-shrink:0;font-size:var(--fs-corps-fort);font-weight:700;overflow:hidden;text-overflow:ellipsis;}
 .surv-milieu{flex:1;min-width:0;display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:var(--fs-onglet);color:var(--dim);}
-.surv-conv{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 10px;border-radius:var(--r-pilule);background:var(--fond-menthe-claire);color:var(--lien);font-size:var(--fs-corps);font-weight:700;}
+.surv-conv{display:inline-flex;align-items:center;gap:4px;min-height:26px;padding:0 10px;border-radius:var(--r-pilule);background:var(--fond-menthe-claire);color:var(--lien);font-size:var(--fs-corps);font-weight:700;}
 .surv-fleche{display:flex;color:var(--dim);}
 .surv-ap{display:inline-flex;align-items:center;gap:4px;font-weight:700;}
 .surv-ap.hausse,.surv-ap.baisse{color:var(--txt);}/* v310 : un poids n'est ni un gain ni une perte */
@@ -1081,7 +1100,7 @@ html.chargement,html.chargement body{background:var(--fond-emeraude);}
 .ep-points i{width:22px;height:5px;border-radius:var(--r-petit);background:var(--bdr);}
 .ep-points i.on{background:var(--action);}
 .ep-cases{display:flex;flex-direction:column;gap:8px;}
-.ep-case{display:grid;grid-template-columns:40px 1fr 26px;gap:12px;align-items:center;padding:12px 14px;border-radius:var(--r-grand);border:1.5px solid var(--bdr);background:var(--card);cursor:pointer;}
+.ep-case{display:grid;grid-template-columns:2.5rem 1fr 1.625rem;gap:12px;align-items:center;padding:12px 14px;border-radius:var(--r-grand);border:1.5px solid var(--bdr);background:var(--card);cursor:pointer;}
 .ep-case.on{border-color:var(--action);background:var(--fond-menthe-claire);}
 .ep-texte{display:flex;flex-direction:column;gap:2px;min-width:0;}
 .ep-nom{font-weight:700;font-size:var(--fs-bouton);}
@@ -1092,7 +1111,7 @@ html.chargement,html.chargement body{background:var(--fond-emeraude);}
 .ep-bas{display:flex;flex-direction:column;gap:6px;margin-top:20px;}
 .ep-continuer{width:100%;min-height:54px;font-size:var(--fs-bouton);}
 .ep-livrets{display:flex;flex-direction:column;gap:12px;}
-.ep-lv{display:grid;grid-template-columns:1fr 140px;gap:10px;align-items:end;}
+.ep-lv{display:grid;grid-template-columns:1fr 8.75rem;gap:10px;align-items:end;}
 .ep-ajout{width:100%;min-height:var(--toucher);margin-top:6px;}
 .ep-liste{margin:0 0 10px;padding:4px 14px;}
 .ep-ligne{display:flex;justify-content:space-between;gap:10px;padding:10px 0;font-size:var(--fs-corps);}
@@ -1150,7 +1169,7 @@ p.auth-aide{margin:10px 0 0;}
 .code-bloc{position:relative;}
 .code-saisie{position:absolute;inset:0;width:100%;height:100%;font-size:var(--fs-bouton);border:0;z-index:1;background:transparent;color:transparent;caret-color:transparent;-webkit-text-fill-color:transparent;}
 .code-cases{display:flex;gap:8px;justify-content:space-between;}
-.code-case{flex:1;max-width:54px;height:62px;border-radius:var(--r-grand);border:1.5px solid var(--bdr);background:var(--card);display:flex;align-items:center;justify-content:center;font-family:var(--police-titre);font-size:var(--fs-titre);color:var(--txt);}
+.code-case{flex:1;max-width:54px;min-height:62px;border-radius:var(--r-grand);border:1.5px solid var(--bdr);background:var(--card);display:flex;align-items:center;justify-content:center;font-family:var(--police-titre);font-size:var(--fs-titre);color:var(--txt);}
 .code-saisie:focus+.code-cases .code-case.f{border-color:var(--action);border-width:2px;}
 .champ-ko .code-case{border-color:var(--danger);}
 /* v317 — formulaire allégé, erreurs sous les champs, « Ajouter un actif » */
@@ -1214,12 +1233,12 @@ button.pc-piece{width:44px;height:44px;cursor:pointer;}
 .lp-var.neutre{color:var(--dim);font-weight:500;}
 .bascule-var{width:max-content;max-width:100%;margin:0 0 10px;}
 /* v310 */
-.cible-env{width:96px;flex-shrink:0;color:var(--dim);font-size:var(--fs-legende);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.cible-env{width:6rem;flex-shrink:0;color:var(--dim);font-size:var(--fs-legende);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .cible-legende{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:var(--fs-legende);color:var(--dim);}
 .cible-legende span{display:inline-flex;align-items:center;gap:5px;}
 .cible-legende i{display:inline-block;width:10px;height:5px;border-radius:var(--r-petit);}
 .cible-legende-note{flex-basis:100%;}
-.hal-ligne{grid-template-columns:128px 1fr 68px;}
+.hal-ligne{grid-template-columns:8rem 1fr 4.25rem;}
 .hal-val{display:flex;flex-direction:column;align-items:flex-end;}
 .hal-vise{font-size:var(--fs-legende);font-weight:400;color:var(--dim);}
 .cible-sous{display:flex;min-width:0;}
@@ -1227,7 +1246,7 @@ button.pc-piece{width:44px;height:44px;cursor:pointer;}
 .cible-reste{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .filtres-actu.fondu-d{-webkit-mask-image:linear-gradient(90deg,var(--dessin-navy) calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,var(--dessin-navy) calc(100% - 28px),transparent);}
 /* v309 : « +N » de la pile de pièces (Ce qui compte) */
-.perim-plus{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;border-radius:var(--r-pilule);background:var(--card);color:var(--txt);font-size:var(--fs-legende);font-weight:700;margin-left:4px;}
+.perim-plus{display:inline-flex;align-items:center;justify-content:center;min-width:26px;min-height:26px;border-radius:var(--r-pilule);background:var(--card);color:var(--txt);font-size:var(--fs-legende);font-weight:700;margin-left:4px;}
 .aide-i svg{display:block;}
 /* v308 : légende de la barre de la Fiscalité ; base des poids des haltères */
 .fisc-legende{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-size:var(--fs-legende);color:var(--dim);}
@@ -1247,11 +1266,11 @@ button.pc-piece{width:44px;height:44px;cursor:pointer;}
 /* v299 — la balance et les haltères */
 .conv-vues{margin:0 0 8px;}
 .conv-balance,.conv-halteres{display:flex;flex-direction:column;margin-top:6px;}
-.bal-cotes{display:grid;grid-template-columns:128px 1fr 1fr 40px;font-size:var(--fs-legende);font-weight:600;margin-bottom:2px;}
+.bal-cotes{display:grid;grid-template-columns:8rem 1fr 1fr 2.5rem;font-size:var(--fs-legende);font-weight:600;margin-bottom:2px;}
 .bal-cote{white-space:nowrap;}/* v303 : la colonne des noms s'élargit ; chaque libellé déborde vers l'extérieur */
 .bal-cote.gauche{grid-column:1 / 3;text-align:right;padding-right:6px;color:var(--texte-mauve-fonce);}
 .bal-cote.droite{grid-column:3 / 5;padding-left:6px;color:var(--texte-bleu);}
-.bal-ligne,.hal-ligne{display:grid;grid-template-columns:128px 1fr 40px;align-items:center;min-height:28px;border:0;background:transparent;padding:0;color:var(--txt);font-family:var(--police-texte);cursor:pointer;text-align:left;}
+.bal-ligne,.hal-ligne{display:grid;grid-template-columns:8rem 1fr 2.5rem;align-items:center;min-height:28px;border:0;background:transparent;padding:0;color:var(--txt);font-family:var(--police-texte);cursor:pointer;text-align:left;}
 .bal-nom,.hal-nom{display:flex;align-items:baseline;gap:3px;min-width:0;padding-right:6px;font-size:var(--fs-legende);font-weight:700;}
 .bal-nom-txt,.hal-nom-txt{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .conv-env-nom{flex-shrink:0;font-weight:400;color:var(--dim);white-space:nowrap;}
@@ -1375,7 +1394,7 @@ button.pc-piece{width:44px;height:44px;cursor:pointer;}
 .acc-points span{flex:none;box-sizing:border-box;padding:0;border:0;margin:0;min-width:0;width:8px;height:8px;border-radius:var(--r-pilule);background:var(--fond-graph-gris-clair);display:block;transition:width .25s ease;}
 .acc-points span.actif{width:28px;background:var(--fond-navy);}
 .acc-glisse{display:flex;align-items:center;gap:6px;font-size:var(--fs-corps);color:var(--dim);}
-.acc-suivant{margin-top:18px;height:56px;border-radius:var(--r-18);border:0;background:var(--fond-emeraude);color:var(--texte-navy);display:flex;align-items:center;justify-content:center;gap:8px;font-family:var(--police-texte);font-size:var(--fs-sous-titre);font-weight:700;cursor:pointer;}
+.acc-suivant{margin-top:18px;min-height:56px;border-radius:var(--r-18);border:0;background:var(--fond-emeraude);color:var(--texte-navy);display:flex;align-items:center;justify-content:center;gap:8px;font-family:var(--police-texte);font-size:var(--fs-sous-titre);font-weight:700;cursor:pointer;}
 @media (prefers-reduced-motion:reduce){.acc-piece{transition:none}}
 /* v291 — séance 15 : carnet de conviction (maquette A8) */
 #carnet{position:fixed;inset:0;z-index:300;overflow:hidden;color:var(--texte-navy);font-family:var(--police-texte);background-color:var(--fond-navy);background-image:radial-gradient(var(--fond-navy-fonce) 1.3px,transparent 1.5px);background-size:9px 9px;}
@@ -1400,7 +1419,7 @@ button.pc-piece{width:44px;height:44px;cursor:pointer;}
 .jc-confiance button{width:40px;height:40px;border:0;padding:0;background:transparent;display:flex;align-items:center;justify-content:center;cursor:pointer;}
 .jc-vide{width:28px;height:28px;border-radius:var(--r-rond);border:2px dashed var(--trait-graph-gris-vert);display:block;box-sizing:border-box;}
 .jc-hz{display:flex;gap:6px;flex-wrap:wrap;}
-.jc-hz button{height:36px;padding:0 14px;border-radius:var(--r-pilule);background:transparent;color:var(--texte-navy);border:1.5px solid var(--trait-ardoise-pale);font-family:var(--police-texte);font-size:var(--fs-onglet);font-weight:600;cursor:pointer;}
+.jc-hz button{min-height:36px;padding:0 14px;border-radius:var(--r-pilule);background:transparent;color:var(--texte-navy);border:1.5px solid var(--trait-ardoise-pale);font-family:var(--police-texte);font-size:var(--fs-onglet);font-weight:600;cursor:pointer;}
 .jc-hz button.actif{background:var(--fond-navy);color:var(--texte-lune);border-color:var(--trait-navy);}
 .jc-champ{border:0;border-bottom:2px dashed var(--trait-graph-gris-vert);background:transparent;font-family:var(--police-texte);font-size:var(--fs-corps-fort);color:var(--texte-navy);padding:6px 0;outline:0;border-radius:0;}
 .jc-couv{position:absolute;inset:0;transform-origin:left center;transform-style:preserve-3d;pointer-events:none;}
@@ -1428,7 +1447,7 @@ button.pc-piece{width:44px;height:44px;cursor:pointer;}
 .jc-titre{font-family:var(--police-titre);font-synthesis:none;font-weight:400;font-size:var(--fs-montant);line-height:1.1667;color:var(--texte-lune);}
 .jc-compte{font-size:var(--fs-corps);color:var(--heros-accent);}
 .jc-bas{position:absolute;left:max(20px,var(--zs-g));right:max(20px,var(--zs-d));bottom:calc(var(--zs-bas) + 24px);display:flex;gap:10px;align-items:center;}
-.jc-sceller{flex:1;height:56px;border-radius:var(--r-pilule);border:0;background:var(--fond-emeraude);color:var(--texte-navy);font-family:var(--police-texte);font-size:var(--fs-sous-titre);font-weight:700;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;}
+.jc-sceller{flex:1;min-height:56px;border-radius:var(--r-pilule);border:0;background:var(--fond-emeraude);color:var(--texte-navy);font-family:var(--police-texte);font-size:var(--fs-sous-titre);font-weight:700;display:flex;align-items:center;justify-content:center;gap:10px;cursor:pointer;}
 .jc-sceau{display:flex;animation:carnetSceau .5s ease-out .75s both;}
 @keyframes carnetChute{0%{transform:translateY(-460px) rotate(-4deg)}70%{transform:translateY(10px) rotate(.8deg)}100%{transform:translateY(0) rotate(0)}}
 @keyframes carnetOmbre{0%{transform:scale(.5)}70%{transform:scale(1.03)}100%{transform:scale(1)}}
@@ -1452,7 +1471,7 @@ button.pc-piece{width:44px;height:44px;cursor:pointer;}
 .cont-nom{font-size:var(--fs-corps-fort);font-weight:600;}
 .cont-det{font-size:var(--fs-legende);color:var(--dim);}
 .cont-pct{font-size:var(--fs-corps-fort);font-weight:700;white-space:nowrap;}
-.pays-ligne{display:grid;grid-template-columns:104px 1fr 52px;align-items:center;gap:10px;min-height:34px;}
+.pays-ligne{display:grid;grid-template-columns:6.5rem 1fr 3.25rem;align-items:center;gap:10px;min-height:34px;}
 .pays-nom{font-size:var(--fs-onglet);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
 .pays-piste{height:10px;border-radius:var(--r-pilule);background:var(--fond-gris-pale);overflow:hidden;}
 .pays-rempli{height:10px;border-radius:var(--r-pilule);}
@@ -1460,7 +1479,7 @@ button.pc-piece{width:44px;height:44px;cursor:pointer;}
 .pays-reste{display:block;font-size:var(--fs-legende);color:var(--dim);margin-top:4px;}
 .geo-note{margin:6px 0 4px;font-size:var(--fs-legende);line-height:1.3333;color:var(--dim);}
 .geo-corriger{display:flex;align-items:center;gap:6px;min-height:40px;border:0;background:transparent;padding:0;color:var(--lien);font-family:var(--police-texte);font-size:var(--fs-corps-fort);font-weight:700;cursor:pointer;}
-.res-trimestre{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px;}
+.res-trimestre{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr));gap:10px;margin-top:12px;}
 .res-chiffre{display:flex;flex-direction:column;gap:2px;padding:12px;border-radius:var(--r-20);background:var(--card);border:1px solid var(--bdr);}
 .res-chiffre-lib{font-size:var(--fs-legende);color:var(--dim);}
 .res-chiffre-val{font-size:var(--fs-sous-titre);font-weight:700;}
@@ -1487,7 +1506,7 @@ button.pc-piece{width:44px;height:44px;cursor:pointer;}
 .heros-encaisse{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:12px;padding-top:10px;border-top:1px solid color-mix(in srgb,var(--trait-menthe) 20%,transparent);font-size:var(--fs-onglet);color:var(--texte-sur-navy);}
 .heros-encaisse-sous{font-size:var(--fs-legende);}
 .titre-section-an{margin:22px 2px 10px;font-family:var(--police-titre);font-synthesis:none;font-weight:400;font-size:var(--fs-section);line-height:1.3;}
-.bref-tuiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+.bref-tuiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr));gap:10px;}
 .bref-tuile{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:14px;border-radius:var(--r-20);}
 .bref-tuile.meilleure{background:var(--fond-emeraude-pale);}
 .bref-tuile.faible{background:var(--fond-baisse-fond);}
@@ -1514,10 +1533,10 @@ button.pc-piece{width:44px;height:44px;cursor:pointer;}
 .hub-sous{font-size:var(--fs-corps);color:var(--dim);line-height:1.3846;}
 .hub-chevron.ouvert svg,.cibles-chevron.ouvert svg{transform:rotate(90deg);}
 .onglets-perf{margin:12px 0;}
-.periode-an{height:36px;padding:0 12px;border-radius:var(--r-pilule);border:1px solid var(--bdr);background:var(--card);color:var(--txt);font-family:var(--police-texte);font-size:var(--fs-corps);font-weight:600;cursor:pointer;-webkit-appearance:none;appearance:none;}
+.periode-an{min-height:36px;padding:0 12px;border-radius:var(--r-pilule);border:1px solid var(--bdr);background:var(--card);color:var(--txt);font-family:var(--police-texte);font-size:var(--fs-corps);font-weight:600;cursor:pointer;-webkit-appearance:none;appearance:none;}
 .periode-an.actif{background:var(--fond-navy);border-color:var(--trait-navy);color:var(--texte-lune);}
 .env-menu{margin-bottom:12px;}
-.env-pilule{height:40px;padding:0 12px;border-radius:var(--r-pilule);border:1px solid var(--bdr);background:var(--bg);color:var(--txt);font-family:var(--police-texte);font-size:var(--fs-corps);font-weight:600;max-width:100%;}
+.env-pilule{min-height:40px;padding:0 12px;border-radius:var(--r-pilule);border:1px solid var(--bdr);background:var(--bg);color:var(--txt);font-family:var(--police-texte);font-size:var(--fs-corps);font-weight:600;max-width:100%;}
 .vide-an{text-align:center;padding:24px 16px;}
 .vide-an-titre{font-size:var(--fs-corps);color:var(--dim);}
 .vide-an-sous{font-size:var(--fs-petit);color:var(--dim);margin-top:4px;}
@@ -1558,30 +1577,30 @@ button.pc-piece{width:44px;height:44px;cursor:pointer;}
 .cibles-titre{font-size:var(--fs-sous-titre);font-weight:700;}
 .cibles-sous{font-size:var(--fs-corps);color:var(--dim);}
 .cibles-chevron{color:var(--dim);}
-.pilule-compte{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;padding:0 8px;border-radius:var(--r-pilule);background:var(--inp);color:var(--txt);font-size:var(--fs-corps);font-weight:700;}
+.pilule-compte{display:inline-flex;align-items:center;justify-content:center;min-width:28px;min-height:28px;padding:0 8px;border-radius:var(--r-pilule);background:var(--inp);color:var(--txt);font-size:var(--fs-corps);font-weight:700;}
 .pilule-compte.menthe{background:var(--fond-menthe);}
 .cible-ligne{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid var(--bdr);}
 .cible-txt{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;}
 .cible-tk{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:var(--fs-corps-fort);font-weight:700;}
-.badge-atteinte{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 9px;border-radius:var(--r-pilule);background:var(--fond-navy);color:var(--texte-lune);font-size:var(--fs-legende);font-weight:700;}
+.badge-atteinte{display:inline-flex;align-items:center;gap:4px;min-height:26px;padding:0 9px;border-radius:var(--r-pilule);background:var(--fond-navy);color:var(--texte-lune);font-size:var(--fs-legende);font-weight:700;}
 .cible-sens{font-size:var(--fs-legende);font-weight:600;color:var(--dim);}
 .cible-sous{font-size:var(--fs-corps);color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .cible-droite{display:flex;flex-direction:column;align-items:flex-end;}
 .cible-cours{font-size:var(--fs-corps-fort);font-weight:700;}
 .cible-ecart{font-size:var(--fs-legende);color:var(--dim);}
-.cible-ok{height:26px;padding:0 10px;border-radius:var(--r-pilule);border:1px solid var(--bdr);background:var(--card);color:var(--txt);font-family:var(--police-texte);font-size:var(--fs-legende);font-weight:600;cursor:pointer;}
+.cible-ok{min-height:26px;padding:0 10px;border-radius:var(--r-pilule);border:1px solid var(--bdr);background:var(--card);color:var(--txt);font-family:var(--police-texte);font-size:var(--fs-legende);font-weight:600;cursor:pointer;}
 .cible-vu{font-size:var(--fs-legende);color:var(--dim);}
 .splits-detail{padding:4px 0 10px;}
 .palier-atteint{border-radius:var(--r-carte);}
 .tete-agenda{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:4px 2px 12px;}
 .bascule-an{display:flex;gap:2px;padding:3px;border-radius:var(--r-pilule);background:var(--onglets-f);flex-shrink:0;}
-.bascule-an button{height:36px;padding:0 14px;border:0;border-radius:var(--r-pilule);background:transparent;color:var(--dim);font-family:var(--police-texte);font-size:var(--fs-corps);font-weight:600;cursor:pointer;}
+.bascule-an button{min-height:36px;padding:0 14px;border:0;border-radius:var(--r-pilule);background:transparent;color:var(--dim);font-family:var(--police-texte);font-size:var(--fs-corps);font-weight:600;cursor:pointer;}
 .bascule-an button.actif{background:var(--fond-navy);color:var(--texte-lune);}
 .carte-agenda{padding:8px 16px 6px;margin-bottom:10px;}
 .titre-carte-an{font-size:var(--fs-corps-fort);font-weight:600;padding:6px 0;}
 .agenda-ligne{display:flex;align-items:center;gap:12px;padding:10px 0;}
 .agenda-ligne+.agenda-ligne{border-top:1px solid var(--bdr);}
-.pave-date,.pave-vide{width:44px;height:44px;flex-shrink:0;border-radius:var(--r-12);background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:14px;}
+.pave-date,.pave-vide{width:auto;min-width:2.75rem;height:auto;min-height:2.75rem;padding:2px 4px;box-sizing:border-box;flex-shrink:0;border-radius:var(--r-12);background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:14px;}
 .pave-jour{font-size:var(--fs-corps-fort);font-weight:700;}
 .pave-mois{font-size:var(--fs-legende);color:var(--dim);}
 .pave-vide{color:var(--dim);font-weight:700;}
@@ -1634,7 +1653,7 @@ button.pc-piece{width:44px;height:44px;cursor:pointer;}
 .ech-droite{font-size:var(--fs-legende);fill:var(--dim);font-family:var(--police-texte);}
 .plan-pru-depart{font-size:var(--fs-legende);color:var(--dim);line-height:1.3333;}
 .plan-note{font-size:var(--fs-legende);color:var(--dim);line-height:1.4167;margin:6px 0 4px;}
-.plan-reglages{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:12px;}
+.plan-reglages{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr));gap:10px;margin-top:12px;}
 .plan-unite,.plan-devise{display:flex;flex-direction:column;gap:6px;min-width:0;}
 .plan-reglages .segment.rond{display:flex;}
 .plan-reglages .segment.rond>span{flex:1;text-align:center;}
@@ -1642,8 +1661,8 @@ button.pc-piece{width:44px;height:44px;cursor:pointer;}
 .palier{padding:4px 0 8px;}
 .palier+.palier{border-top:1px solid var(--sep);padding-top:10px;}
 .palier-ligne{display:flex;align-items:center;gap:8px;}
-.palier-num{width:28px;height:28px;flex-shrink:0;border-radius:var(--r-pilule);background:var(--fond-emeraude-tranche);color:var(--texte-blanc);font-size:var(--fs-corps);font-weight:700;display:flex;align-items:center;justify-content:center;}
-.palier-champ{height:46px;border-radius:var(--r-12);border:1.5px solid var(--bdr);background:var(--card);padding:0 12px;font-family:var(--police-texte);font-size:var(--fs-sous-titre);font-weight:600;color:var(--txt);min-width:0;}
+.palier-num{width:1.75rem;min-height:28px;flex-shrink:0;border-radius:var(--r-pilule);background:var(--fond-emeraude-tranche);color:var(--texte-blanc);font-size:var(--fs-corps);font-weight:700;display:flex;align-items:center;justify-content:center;}
+.palier-champ{min-height:46px;border-radius:var(--r-12);border:1.5px solid var(--bdr);background:var(--card);padding:0 12px;font-family:var(--police-texte);font-size:var(--fs-sous-titre);font-weight:600;color:var(--txt);min-width:0;}
 .palier-q{width:70px;flex-shrink:0;}
 .palier-p{flex:1;}
 .palier-mot{font-size:var(--fs-onglet);color:var(--dim);white-space:nowrap;}
@@ -1652,7 +1671,7 @@ button.pc-piece{width:44px;height:44px;cursor:pointer;}
 .palier-calc:empty{display:none;}
 .palier-infos{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 0 36px;}
 .palier-infos:empty{display:none;}
-.plan-puce{display:inline-flex;align-items:center;height:30px;padding:0 10px;border-radius:var(--r-pilule);background:var(--bg);font-size:var(--fs-corps);}
+.plan-puce{display:inline-flex;align-items:center;min-height:30px;padding:0 10px;border-radius:var(--r-pilule);background:var(--bg);font-size:var(--fs-corps);}
 .plan-puce.rose{background:var(--fond-rose-pale);}
 .palier-total{font-size:var(--fs-petit);color:var(--dim);font-weight:600;margin:4px 0;}
 .palier-total:empty{display:none;}
@@ -1661,7 +1680,7 @@ button.pc-piece{width:44px;height:44px;cursor:pointer;}
 .plan-rappel{display:flex;gap:6px;align-items:flex-start;margin:10px 0 0;font-size:var(--fs-legende);line-height:1.4167;color:var(--dim);}
 .plan-rappel svg{margin-top:2px;}
 .plan-barre{margin-top:16px;align-items:center;}
-.plan-barre>button.principal{height:52px;border-radius:var(--r-grand);font-size:var(--fs-bouton);}
+.plan-barre>button.principal{min-height:52px;border-radius:var(--r-grand);font-size:var(--fs-bouton);}
 .plan-flash{font-size:var(--fs-petit);color:var(--dim);white-space:nowrap;}
 .plan-carte{margin-top:14px;padding:14px 16px;}
 .plan-carte-tete{display:flex;align-items:center;gap:12px;}
@@ -1680,8 +1699,8 @@ button.pc-piece{width:44px;height:44px;cursor:pointer;}
 .plan-vide{margin-top:12px;border-radius:var(--r-carte);border:1.5px dashed var(--trait-graph-gris-clair);padding:16px;display:flex;align-items:center;gap:14px;}
 .plan-vide-txt{flex:1;display:flex;flex-direction:column;gap:2px;font-size:var(--fs-corps);color:var(--dim);line-height:1.3846;}
 .plan-vide-titre{font-size:var(--fs-corps-fort);font-weight:700;color:var(--txt);}
-.plan-nouveau{margin-top:12px;width:100%;height:52px;border-radius:var(--r-grand);border:0;background:var(--action);color:var(--sur-action);display:flex;align-items:center;justify-content:center;gap:8px;font-family:var(--police-texte);font-size:var(--fs-corps-fort);font-weight:700;cursor:pointer;}
-.type-enveloppe{height:48px;border-radius:var(--r-grand);border:1.5px solid var(--bdr);background:var(--card);padding:0 12px;font-family:var(--police-texte);font-size:var(--fs-corps-fort);color:var(--txt);}
+.plan-nouveau{margin-top:12px;width:100%;min-height:52px;border-radius:var(--r-grand);border:0;background:var(--action);color:var(--sur-action);display:flex;align-items:center;justify-content:center;gap:8px;font-family:var(--police-texte);font-size:var(--fs-corps-fort);font-weight:700;cursor:pointer;}
+.type-enveloppe{min-height:48px;border-radius:var(--r-grand);border:1.5px solid var(--bdr);background:var(--card);padding:0 12px;font-family:var(--police-texte);font-size:var(--fs-corps-fort);color:var(--txt);}
 .a-verifier{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:var(--r-pilule);background:var(--baisse-f);color:var(--baisse);font-size:var(--fs-legende);font-weight:700;}
 .cmp-loupe{display:flex;color:var(--dim);}
 .cmp-positions{display:flex;flex-wrap:wrap;gap:7px;}
@@ -1703,7 +1722,7 @@ button.pc-piece{width:44px;height:44px;cursor:pointer;}
 .wl-droite{display:flex;flex-direction:column;align-items:flex-end;gap:2px;}
 .wl-cours{font-size:var(--fs-bouton);font-weight:700;white-space:nowrap;}
 .wl-sous{font-size:var(--fs-legende);color:var(--dim);white-space:nowrap;}
-.wl-atteinte{height:26px;padding:0 9px;border-radius:var(--r-pilule);background:var(--fond-navy);color:var(--heros-accent);font-size:var(--fs-legende);font-weight:700;display:inline-flex;align-items:center;gap:4px;}
+.wl-atteinte{min-height:26px;padding:0 9px;border-radius:var(--r-pilule);background:var(--fond-navy);color:var(--heros-accent);font-size:var(--fs-legende);font-weight:700;display:inline-flex;align-items:center;gap:4px;}
 .wl-distance{font-size:var(--fs-legende);font-weight:600;color:var(--dim);}
 .wl-options{width:40px;height:40px;border-radius:var(--r-12);border:0;background:transparent;color:var(--txt);display:flex;align-items:center;justify-content:center;padding:0;cursor:pointer;flex-shrink:0;}
 .wl-barre{height:6px;border-radius:var(--r-pilule);background:var(--fond-onglets);margin-top:8px;overflow:hidden;}
@@ -1764,7 +1783,7 @@ body{max-width:480px;margin:0 auto;min-height:var(--ecran-h,100svh);padding:max(
 .field input,.field select{width:100%;background:var(--inp);border:1px solid var(--bdr);border-radius:var(--r-moyen);color:var(--txt);font-family:var(--police-texte);font-size:var(--fs-corps-fort);padding:8px 10px;outline:none}
 .field input:focus,.field select:focus{border-color:var(--action)}
 .add-btn{background:var(--action-f);border:1px dashed var(--action-m);border-radius:var(--r-moyen);padding:12px;text-align:center;margin-top:10px;cursor:pointer;font-size:var(--fs-corps-fort);color:var(--sur-action);font-weight:600}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr));gap:8px}
 @keyframes fu{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:translateY(0)}}
 @keyframes bl{0%,100%{opacity:1}50%{opacity:.3}}
 @keyframes sp{to{transform:rotate(360deg)}}
@@ -1808,7 +1827,7 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}/* pas de texte gonfl�
 .splash-zone{flex:0 1 338px;min-height:0;width:100%;display:flex;justify-content:center;align-items:flex-end;}
 .splash-illu{flex:none;width:148px;height:338px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;}
 #accueil{display:flex;flex-direction:column;overflow-x:hidden;overflow-y:auto;}
-#accueil .acc-haut{position:relative;left:auto;right:auto;top:auto;height:auto;flex:1 1 0;min-height:calc(var(--zs-haut) + 64px);}
+#accueil .acc-haut{position:relative;left:auto;right:auto;top:auto;height:auto;flex:1 1 0;min-height:calc(var(--zs-haut) + 96px);}
 .acc-illu-zone{position:absolute;left:0;right:0;top:calc(var(--zs-haut) + 60px);bottom:40px;display:flex;justify-content:center;align-items:flex-start;}
 #accueil .acc-scene{position:relative;left:auto;top:auto;margin:0;width:390px;height:330px;flex:none;}
 #accueil .acc-cercle{top:150px;}
@@ -1835,6 +1854,125 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%;}/* pas de texte gonfl�
 .lp-serre,.lp-serre .lp-var,.lp-serre .lp-qte,.lp-serre .lp-sous{font-size:var(--fs-legende);}
 /* rangées de contrôles : elles passent à la ligne plutôt que déborder (écran étroit, texte agrandi) */
 .er-tete{flex-wrap:wrap;}.er-corps{flex-wrap:wrap;justify-content:center;}/* un rang trop long : un cran plus petit, jamais coupé */
+/* ═══ v338 — L'AFFICHAGE TIENT TOUJOURS : largeur et taille du texte (voir CLAUDE.md, règle permanente) ═══ */
+/* en-tête : les boutons passent sous le titre quand la place manque ; le titre n'est jamais coupé */
+.barre-haut{flex-wrap:wrap;}.barre-gauche{flex:1 1 0%;min-width:auto;}.barre-boutons{margin-left:auto;}
+/* répartition : la légende passe sous le camembert ; un pourcentage passe sous son nom plutôt que de le recouvrir */
+.rep-corps{flex-wrap:wrap;justify-content:center;}.rep-legende{flex:1 1 11em;}
+.rep-ligne{flex-wrap:wrap;column-gap:10px;row-gap:0;}.rep-nom{flex:1 1 auto;min-width:auto;}.rep-pct{margin-left:auto;white-space:nowrap;}
+/* Mes actifs : le montant passe sous le nom plutôt que de le recouvrir */
+.carte-actif{flex-wrap:wrap;}.actif-txt{flex:1 1 8em;min-width:auto;}.actif-droite{display:flex;align-items:center;gap:14px;margin-left:auto;}
+/* pastilles « Plus-value +2 520 € » : peuvent passer à la ligne entre le mot et le montant, jamais dans le montant */
+.actif-sous .pastille-var{white-space:normal;max-width:100%;}/* seulement dans « Mes actifs » : ailleurs, une pastille reste sur une ligne (règle v265) */
+/* barre du bas : libellés masqués à l'œil quand ils ne tiennent plus (icônes seules, noms lus par les lecteurs d'écran) */
+/* lignes d'enveloppe : le code d'un titre ne raccourcit qu'en dernier (après le nom) ; « Non coté · valeur estimée (i) » passe à la ligne */
+.lp-code{flex:0 0 auto;max-width:60%;}
+.jc-confiance .pc-mot{margin-left:4px;}/* la rangée des pièces recule de 4 px pour leur dessin ; le texte, lui, reste dans la page */
+.lp-bas .lp-sous{white-space:normal;}
+/* outils : un nom comme « Convertisseur » tient toujours dans sa carte (une colonne quand deux ne tiennent plus) */
+.grille-outils{grid-template-columns:repeat(auto-fit,minmax(min(100%,9.75rem),1fr));}
+/* carnet : le livre se resserre à la largeur de l'écran (320 px) au lieu de déborder */
+.jc-scene{width:min(390px,100vw);margin-left:calc(min(390px,100vw) / -2);}
+.jc-livre{left:calc(50% - min(158px,50% - 6px));width:min(316px,100% - 12px);}
+.jc-ombre{left:calc(50% - min(148px,50% - 16px));width:min(296px,100% - 32px);}
+/* rangées de boutons et de pastilles : elles passent à la ligne au lieu de sortir de l'écran */
+.barre-boutons,.entete-detail,#demoBandeau,.bascule-graphe,.tuile-tete,.conv-tete{flex-wrap:wrap;}
+.barre-boutons{justify-content:flex-end;}
+.choix,.pilule-suivre{white-space:normal;text-align:center;}
+.simu-seg button{line-height:1.25;height:auto;}
+/* balance et haltères : la colonne des noms rétrécit (noms longs avec « … »), la valeur garde sa place */
+.bal-ligne{grid-template-columns:minmax(4rem,8rem) minmax(0,1fr) max-content;}
+.hal-ligne{grid-template-columns:minmax(4rem,8rem) minmax(0,1fr) max-content;}
+/* lignes d'enveloppe : un rang trop long réduit d'abord d'un cran, puis le montant passe dessous (jamais coupé) */
+.lp-haut,.lp-bas,.lp-cours{flex-wrap:wrap;}.lp-val,.lp-var{margin-left:auto;}
+.lp-cours{white-space:normal;overflow:visible;}
+/* dernier recours : un mot plus long que toute sa ligne passe à la ligne au lieu de déborder (jamais un montant : ils ne se coupent pas) */
+body{overflow-wrap:break-word;}
+/* en-têtes de section, barre d'actions, répartition, listes de suivi : passent à la ligne quand la place manque */
+.actifs-tete,.titre-section-ligne,.barre-fixe,.repartition,.surv-ligne{flex-wrap:wrap;}
+.barre-boutons{flex-shrink:1;min-width:0;}
+.legende-env{flex:1 1 9em;}.surv-val{margin-left:auto;}
+.heros-bouton{white-space:normal;max-width:100%;text-align:left;}
+.bal-cote{white-space:normal;}
+.champ-outil-input{width:0;}
+/* bascules, périodes, devises : passent à la ligne ; le camembert rétrécit dans une carte très étroite */
+.bascule-an,.periodes,.bal-synthese,.carte-env{flex-wrap:wrap;}.bascule-an{flex-shrink:1;max-width:100%;}
+.donut-env{width:min(140px,100%);height:auto;aspect-ratio:1/1;}.donut-env svg{width:100%;height:auto;}
+.pays-ligne{grid-template-columns:minmax(0,6.5rem) minmax(0,1fr) max-content;}
+.devise-btn{flex-wrap:wrap;height:auto;min-height:var(--toucher);}
+.champ-outil-unite{flex:0 1 2.125rem;width:auto;min-width:min-content;}
+.lp-var.neutre{white-space:normal;text-align:right;}
+.perim-pieces{flex-wrap:wrap;}
+/* balance et haltères : quand leur carte est étroite (petit écran, texte agrandi), le nom et la valeur au-dessus, la barre dessous */
+.conv-balance,.conv-halteres{container-type:inline-size;}
+.hal-axe{margin:0 2.5rem 2px 8rem;}
+@container (max-width:15rem){
+.bal-ligne,.hal-ligne{grid-template-columns:minmax(0,1fr) max-content;row-gap:2px;}
+.bal-ligne>.bal-nom,.hal-ligne>.hal-nom{grid-row:1;grid-column:1;}
+.bal-ligne>.bal-val,.hal-ligne>.hal-val{grid-row:1;grid-column:2;}
+.bal-ligne>.bal-piste,.hal-ligne>.hal-piste{grid-row:2;grid-column:1 / -1;}
+.bal-cotes{grid-template-columns:1fr 1fr;}.bal-cote.gauche{grid-column:1;}.bal-cote.droite{grid-column:2;}
+.hal-axe{margin:0 0 2px 0;}
+}
+/* légende d'une enveloppe, fiscalité, devises, champs avec unité : passent à la ligne au lieu de déborder */
+.lp-ligne,.lp-autres,.fisc-env,.conv-devises,.champ-outil-ligne,.cont-ligne{flex-wrap:wrap;}
+.lp-pct,.fisc-montant,.cont-pct{margin-left:auto;}
+.champ-outil-input{flex:1 1 6em;}
+.devise-btn{flex:1 1 7em;min-width:0;}
+.bal-nom,.hal-nom{flex-wrap:wrap;}
+.lp-var{white-space:normal;text-align:right;}
+.jc-confiance .pc-mot{flex:1 1 100%;min-width:0;}
+.card-tap{flex-wrap:wrap;gap:8px;}
+/* boutons de bascule : leur texte peut passer à la ligne ; montants des lignes : ils rétrécissent jusqu'au plus long morceau insécable */
+.bascule-graphe button,.bascule-an button,.bascule-type button,.segment button,.periodes button{white-space:normal;min-width:0;}
+.lp-var{flex-shrink:1;min-width:auto;}
+.lp-bas .lp-sous{overflow:visible;}
+.card-tap>span{flex-wrap:wrap;min-width:0;}
+.conv-env-nom{white-space:normal;}
+.pc-ligne{flex-wrap:wrap;max-width:100%;}
+.nav-ico{max-width:100%;}
+.mp-tuiles .mp-val,.tg-val{white-space:normal;}
+.segment{max-width:100%;min-width:0;}
+.ligne-suivi,.cibles-tete{flex-wrap:wrap;}
+.hal-nom>*,.bal-nom>*{min-width:0;}.hal-nom .conv-env-nom,.bal-nom .conv-env-nom{white-space:normal;}
+/* libellés de boutons : passent à la ligne plutôt que d'élargir la fenêtre (texte agrandi) */
+.btn{white-space:normal;}
+/* fenêtre très étroite (moins de 15 em : petit téléphone avec texte doublé, ou page zoomée) : bascules sans icône, marges resserrées */
+@media (max-width:15em){
+.bascule-an button,.bascule-graphe button,.bascule-type button,.choix,.segment button{padding-left:6px;padding-right:6px;}
+.bascule-graphe button svg,.bascule-type button svg{display:none;}
+.pastille-var{white-space:normal;}/* fenêtre très étroite seulement : ailleurs, une pastille reste sur une ligne (v265) */
+}
+/* rangées écrites en ligne : dans les fenêtres, et partout où elles portent une bascule ou un « i », elles passent à la ligne si besoin */
+#modal-root [style*="display:flex"],.rangee-souple{flex-wrap:wrap;}/* .rangee-souple : posée à l'affichage par _rangeesSouples (sans sélecteur « has », coûteux dans Safari) */
+.bascule-type{flex-wrap:wrap;flex-shrink:1;max-width:100%;}
+@container (max-width:10rem){
+.bal-ligne,.hal-ligne{grid-template-columns:minmax(0,1fr);}
+.bal-ligne>.bal-val,.hal-ligne>.hal-val{grid-row:2;grid-column:1;justify-self:start;align-items:flex-start;}
+.bal-ligne>.bal-piste,.hal-ligne>.hal-piste{grid-row:3;grid-column:1;}
+}
+/* derniers cas étroits : pied de fenêtre, montants du convertisseur, encadrés en ligne */
+.conv-feuille-pied{flex-wrap:wrap;}
+.alerte-bandeau{flex-wrap:wrap;}
+.cv-ligne{flex-wrap:wrap;column-gap:12px;row-gap:2px;}.cv-ligne>span:last-child{margin-left:auto;}/* fiche › Description : la valeur passe sous son libellé quand elle ne tient pas */.pave-date .pave-mois,.pave-date .pave-jour{line-height:1.15;}
+.montant-ajuste{font-size:var(--fs-montant-ajuste)!important;}/* grand montant rétréci pour tenir dans son cadre (_ajusterMontants) */
+/* v338 — démarrage fluide : sous l'écran de chargement, les animations de l'app attendent (elles se jouent quand on les voit) */
+html.chargement #app :is(.fade,.cv-rise,.cv-grow,.cv-growy,.cv-draw,.cv-pop,.cv-devoile,.cv-fondu,.cv-nudge){animation-play-state:paused!important;}/* entrées seulement : les boucles (pièces, étoiles) suivent l'horloge commune */
+
+/* v338 — tirer pour recharger : rebond du navigateur coupé (un seul rechargement) ; seul le contenu glisse */
+html,body{overscroll-behavior-y:none;}
+#app.ptr-tire > .fade > *,#app.ptr-tire > :not(.ptr):not(.barre-haut):not(.entete-detail):not(.fade){translate:0 var(--ptr-y,0px);}/* « translate » : indépendant des animations d'entrée (transform) ; les messages sous le titre glissent aussi */
+#app.ptr-tire > .fade > :is(.segment,.onglets-analyse,.onglets-pilules,[role=tablist]):first-child{translate:none;}
+#app.ptr-anim > .fade > *,#app.ptr-anim > :not(.ptr):not(.barre-haut):not(.entete-detail):not(.fade){transition:translate .25s ease;}
+#app.ptr-tire.ptr-onglets > :not(.ptr):not(.barre-haut):not(.entete-detail):not(.fade){translate:none;}/* avec des onglets (classe posée par _ptrPoser) : ce qui est au-dessus d'eux reste en place */
+.ptr-roue{position:fixed;left:50%;margin-left:-12px;width:24px;height:24px;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:90;}
+.ptr-roue .rech-roue{animation-play-state:paused;}.ptr-roue.tourne .rech-roue{animation-play-state:running;}
+@media (prefers-reduced-motion:reduce){#app.ptr-anim > .fade > *,#app.ptr-anim > :not(.ptr):not(.barre-haut):not(.entete-detail):not(.fade){transition:none;}}
+/* 3e rang d'une ligne : un seul texte (les espaces autour de la flèche restent) ; équivalent en euros à droite, plus petit */
+.lp-cours-txt{min-width:0;}.lp-eq.lp-var{font-size:var(--fs-legende);padding-left:8px;}
+.heros-encaisse{flex-wrap:wrap;}.heros-encaisse>:last-child{margin-left:auto;}/* « Déjà encaissé » : le montant passe dessous */.conv-feuille-pied .btn{flex:1 1 8em;}
+#modal-root [style*="display:inline-block"]{max-width:100%;white-space:normal;}
+.nav.nav-icones .nav-lib{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;}
 </style>
 </head>
 <body>
@@ -1875,7 +2013,7 @@ if ('serviceWorker' in navigator) {
 // Clés API sensibles déplacées côté serveur (Worker Cloudflare).
 // Seules les clés Supabase restent ici : l'anon key est conçue pour le client
 // et est sécurisée par les politiques RLS.
-const APP_VERSION = "337";
+const APP_VERSION = "338";
 const WORKER_URL = "https://proud-bar-fc46yahoo-proxy.bya-2mo.workers.dev";
 // Détecteur de mise à jour : l'app installée (PWA) garde souvent l'ancienne
 // version en cache navigateur même après un déploiement → "je déploie mais rien
@@ -2571,7 +2709,7 @@ window.cm=cm;window.pn=pn;
 // Tant que la pile n'est pas vide (bandeaux et messages), sa hauteur est reservee en bas de la page et de la
 // fenetre ouverte : le dernier bouton d'une liste peut toujours defiler au-dessus d'elle.
 function _pile(){let c=document.getElementById("pileBas");if(!c){c=document.createElement("div");c.id="pileBas";document.body.appendChild(c);}return c;}
-function _pilePlacer(){try{const c=document.getElementById("pileBas");if(!c)return;
+function _pilePlacer(){try{const c=document.getElementById("pileBas")||{style:{},children:[]};/* v338 : sans message aussi */
   const nav=document.querySelector(".nav");const navVisible=!!(nav&&getComputedStyle(nav).display!=="none"&&nav.getBoundingClientRect().height>0);
   const hNav=navVisible?nav.getBoundingClientRect().height:0;
   // v264 : la pièce Conviction dépasse au-dessus de la barre ; la pile passe au-dessus d'elle
@@ -2582,7 +2720,9 @@ function _pilePlacer(){try{const c=document.getElementById("pileBas");if(!c)retu
   let hPers=0;[].forEach.call(c.children,function(b){hPers+=b.getBoundingClientRect().height+8;});
   // v267 : la marge du bas suit la hauteur RÉELLE de la barre (zone de sécurité de l'iPhone comprise) et la pièce
   // Conviction qui dépasse : le dernier élément d'une page reste visible et touchable, bandeaux ou pas.
-  document.body.style.paddingBottom=navVisible?"calc("+(hNav+dep+16+(hPers?hPers+8:0))+"px + var(--gene-bas,0px))":(hPers?"calc("+(hPers+24)+"px + var(--gene-bas,0px))":"");/* v337 : + la bande cachée par la barre du navigateur */
+  document.body.style.paddingBottom="";const _gb=parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--gene-bas"))||0,_def=parseFloat(getComputedStyle(document.body).paddingBottom)-_gb;
+  const _bes=navVisible?(hNav+dep+16+(hPers?hPers+8:0)):(hPers?hPers+24:0);/* v338 : seulement si la barre (texte agrandi) ou les messages demandent plus que la marge habituelle */
+  document.body.style.paddingBottom=_bes>_def+0.5?"calc("+_bes+"px + var(--gene-bas,0px))":"";/* v337 : + la bande cachée par la barre du navigateur */
   const m=document.querySelector("#modal-root .modal");if(m)m.style.paddingBottom=hPers?(hNav+dep+hPers+24)+"px":"";
 }catch(e){}}
 function _bandeau(o){const c=_pile();let b=o.id?document.getElementById(o.id):null;
@@ -4797,7 +4937,7 @@ function _envLignes(p,sel){const P=applyPosSort(p.positions);const _split={};_sp
    const val=_fxConnu(xcur)?(isPriv()?"•••":fmtE_(x.valeur)+"\u00a0€"):(isPriv()?"•••":fmt_(x.qty*_coursValo(x))+" "+xsym);const q=isPriv()?"•••":_nbFr(x.qty);
    // v311 : deux rangs, « CODE · Nom » / valeur, puis « N titres · PRU » / variation (depuis l'achat ou du jour) ; plus de poids
    const nom=_nomCourt(x.titre||x.ticker),vr=_envVarLigne(x,xcur,xsym);
-   return `<div class="ligne-pos" role="button" tabindex="0" data-tk="${escAttr(x.ticker)}" onclick="openFiche('${escAttr(x.ticker)}','${escAttr(sel)}')"><div class="lp-haut"><span class="lp-tk"><span class="lp-code">${esc(x.codeAuto?(x.titre||"Sans nom"):x.ticker)}</span>${!x.codeAuto&&nom&&nom!==x.ticker?`<span class="lp-nom-pos">\u00a0· ${esc(nom)}</span>`:""}${al}</span><span class="lp-val mono">${val}</span></div><div class="lp-bas">${x.manual?`<span class="lp-sous">Non coté · valeur estimée ${_aideMot("noncote")}</span>`:`<span class="lp-qte">${_estCryptoPosition(x)?`${q} ${esc(x.ticker)}`/* v335 */:`${q} titre${x.qty>1?"s":""}`}</span>`}<span class="lp-var mono${vr.c?" "+vr.c:""}">${vr.t}</span></div>${x.manual?"":`<div class="lp-cours">${_envCoursLigne(x)}</div>`}</div>`;}).join("")+`</div>`;}
+   return `<div class="ligne-pos" role="button" tabindex="0" data-tk="${escAttr(x.ticker)}" onclick="openFiche('${escAttr(x.ticker)}','${escAttr(sel)}')"><div class="lp-haut"><span class="lp-tk"><span class="lp-code">${esc(x.codeAuto?(x.titre||"Sans nom"):x.ticker)}</span>${!x.codeAuto&&nom&&nom!==x.ticker?`<span class="lp-nom-pos">\u00a0· ${esc(nom)}</span>`:""}${al}</span><span class="lp-val mono">${val}</span></div><div class="lp-bas">${x.manual?`<span class="lp-sous">Non coté · valeur estimée ${_aideMot("noncote")}</span>`:`<span class="lp-qte">${_estCryptoPosition(x)?`${q} ${esc(x.ticker)}`/* v335 */:`${q} titre${x.qty>1?"s":""}`}</span>`}<span class="lp-var mono${vr.c?" "+vr.c:""}">${vr.t}</span></div>${x.manual?"":`<div class="lp-cours"><span class="lp-cours-txt">${_envCoursLigne(x)}</span>${vr.eq?`<span class="lp-eq lp-var mono ${vr.c}">${vr.eq}</span>`:""}</div>`}</div>`;}).join("")+`</div>`;}
 // v337 (Yanis) : 3e rang d'une ligne cotée. « Depuis le départ » : « PRU 7,16 € → 16,89 € » (cours en gras, flèche grise) ;
 // « Aujourd'hui » : « cours 16,89 € », suivi de « · le 27/11 » quand la bourse est fermée. PRU et cours dans la monnaie du titre.
 function _envCoursLigne(x){const jour=(D.prefs&&D.prefs.envVar)==="jour";const cx=_coursValo(x),sans=x._coursAttente||!(cx>0);
@@ -4811,6 +4951,7 @@ function _envVarLigne(x,xcur,xsym){if(x._coursAttente)return {t:"cours en attent
  const mt=(v,u)=>isPriv()?"•••":(v>=0?"+":"−")+(u==="€"?fmtE_(Math.abs(v)):fmt_(Math.abs(v)))+"\u00a0"+u;const pc=p=>(p>=0?"+":"−")+vg(Math.abs(p),1)+"\u00a0%";
  if(jour){const dp=_dayLive(x);if(dp==null||!isFinite(dp))return {t:(_bourseFermee(x)&&([0,6].includes(new Date().getDay())||_jfFerieAujourdhui(x)))?"bourse fermée":"pas de cours du jour",c:"neutre"};const v=fx?(x.valeur||0):(x.qty||0)*_coursValo(x);const d=v-v/(1+dp/100);
    return {t:`${mt(d,fx?"€":xsym)} (${pc(dp)})`,c:d>=0?"hausse":"baisse"};}
+ const _pc0=_pruCur(x);if(fx&&_pc0!=="EUR"){const pd=_plDevPos(x);return {t:`${mt(pd,curSym(_pc0))} (${pc(x.plPct||0)})`,c:pd>=0?"hausse":"baisse",eq:`≈ ${mt(x.pl||0,"€")}`};}/* v338 (Yanis) : PRU dans une autre monnaie → gain dans la monnaie du PRU, équivalent en euros dessous (décision 4 du multi-devises) ; les totaux restent en euros */
  const i0=fx?_e0(_investiLigne(x)):0,pl=fx?(_e0(x.valeur)-i0)/* v337 : règle des arrondis, la somme des lignes = la plus-value de l'enveloppe */:_plDevPos(x);const pp=(fx&&i0>0)?pl/i0*100:(x.plPct||0);return {t:`${mt(pl,fx?"€":xsym)} (${pc(pp)})`,c:pl>=0?"hausse":"baisse"};}
 window._envVar=v=>{D.prefs=D.prefs||{};D.prefs.envVar=v;save();};
 // ═══ v268 — Bourse › Outils et suivi (maquette A-Outils) ═══
@@ -4860,7 +5001,19 @@ window.addEventListener("resize",()=>{_ajusterValeurs(document);_alignerTuiles(d
 const _CRANS_VALEUR=["cran-1","cran-2","cran-3","cran-4"];
 function _fonduFiltres(r){try{(r||document).querySelectorAll(".filtres-actu").forEach(f=>{f.classList.toggle("fondu-d",f.scrollWidth>f.clientWidth+1&&f.scrollLeft+f.clientWidth<f.scrollWidth-2);});}catch(e){}}
 document.addEventListener("scroll",e=>{const t=e.target;if(t&&t.classList&&t.classList.contains("filtres-actu"))_fonduFiltres(t.parentNode);},{capture:true,passive:true});
-function _ajusterValeurs(r){_fonduFiltres(r);try{(r||document).querySelectorAll(".lp-bas,.lp-cours").forEach(e=>{e.classList.remove("lp-serre");if(e.scrollWidth>e.clientWidth+1)e.classList.add("lp-serre");});}catch(e){}/* v337 */try{(r||document).querySelectorAll(".bref-tuile-tk").forEach(e=>{e.classList.remove("reduit");if(e.scrollWidth>e.clientWidth+1)e.classList.add("reduit");});}catch(e){}try{(r||document).querySelectorAll(".tuiles-graphe .tg-val,.mp-tuiles .mp-val").forEach(v=>{v.classList.remove.apply(v.classList,_CRANS_VALEUR);
+function _navLibelles(){try{const n=document.querySelector(".nav");if(!n||getComputedStyle(n).display==="none")return;n.classList.remove("nav-icones");const L=[].slice.call(n.querySelectorAll(".nav-btn"));
+  if(L.some(b=>{const l=b.querySelector(".nav-lib");return l&&l.getBoundingClientRect().width>b.getBoundingClientRect().width+0.5;}))n.classList.add("nav-icones");}catch(e){}}/* v338 */
+function _ajusterMontants(r){try{(r||document).querySelectorAll(".montant-grand,.heros-montant,.tuile-montant,.mono").forEach(e=>{e.classList.remove("montant-ajuste");e.style.removeProperty("--fs-montant-ajuste");const p=e.parentElement;if(!p||!e.getClientRects().length)return;if(!e.matches(".montant-grand,.heros-montant,.tuile-montant")&&parseFloat(getComputedStyle(e).getPropertyValue("font-size"))<18)return;
+  const cs=getComputedStyle(p),dispo=p.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),bes=Math.max(e.scrollWidth,e.getBoundingClientRect().width);
+  if(dispo>0&&bes>dispo+0.5){const fs=parseFloat(getComputedStyle(e).getPropertyValue("font-size"));e.style.setProperty("--fs-montant-ajuste",Math.max(12,Math.floor(fs*dispo/bes*10)/10-0.2)+"px");e.classList.add("montant-ajuste");}});}catch(e){}}/* v338 */
+// v338 (Yanis) : les animations en boucle (pièces qui flottent, étoiles) suivent une horloge commune. Une pièce recréée
+// quand l'écran est redessiné (arrivée des cours) reprend exactement là où en était l'ancienne : plus de saut. Le dessin
+// ne change pas ; « réduire les animations » les fige toujours (SOCLE-MOUVEMENT).
+function _animContinue(r){try{const t=performance.now()/1000;(r||document).querySelectorAll(".cv-float,.cv-float2,.cv-twinkle").forEach(e=>{if(e.dataset.phase!=null)return;const d0=parseFloat(e.style.animationDelay)||0;e.dataset.phase=String(d0);
+  // calage sur l'horloge des animations du document (la même dans tous les navigateurs) ; sinon, retard négatif
+  void getComputedStyle(e).animationName;const A=e.getAnimations?e.getAnimations().filter(a=>/^cv(Float|Float2|Twinkle)$/.test(a.animationName||"")):[];
+  if(A.length&&document.timeline&&document.timeline.currentTime!=null){A.forEach(a=>{try{a.startTime=d0*1000;}catch(x){}});}else e.style.animationDelay=(d0-t).toFixed(3)+"s";});}catch(e){}}
+function _ajusterValeurs(r){_animContinue(r);_fonduFiltres(r);_navLibelles();_ajusterMontants(r);try{_pilePlacer();}catch(e){}try{(r||document).querySelectorAll(".lp-bas,.lp-cours").forEach(e=>{e.classList.remove("lp-serre");const K=[e].concat([].slice.call(e.children));K.forEach(k=>{k.style.flexWrap="nowrap";k.style.whiteSpace="nowrap";});if(e.scrollWidth>e.clientWidth+1)e.classList.add("lp-serre");K.forEach(k=>{k.style.flexWrap="";k.style.whiteSpace="";});});}catch(e){}/* v337, v338 */try{(r||document).querySelectorAll(".bref-tuile-tk").forEach(e=>{e.classList.remove("reduit");if(e.scrollWidth>e.clientWidth+1)e.classList.add("reduit");});}catch(e){}try{(r||document).querySelectorAll(".tuiles-graphe .tg-val,.mp-tuiles .mp-val").forEach(v=>{v.classList.remove.apply(v.classList,_CRANS_VALEUR);
   for(let i=0;i<_CRANS_VALEUR.length&&v.scrollWidth>v.clientWidth+1;i++){if(i)v.classList.remove(_CRANS_VALEUR[i-1]);v.classList.add(_CRANS_VALEUR[i]);}});}catch(e){}}
 try{document.fonts&&document.fonts.ready.then(()=>_alignerTuiles(document));}catch(e){}
 // v270 : dans une rangée d'onglets qui défile (pastilles de la fiche, barres d'onglets), l'onglet actif est ramené dans la vue.
@@ -4901,7 +5054,9 @@ function _espacesFines(racine){try{if(!racine)return;const w=document.createTree
   L.forEach(t=>{const p=t.parentElement;if(p.closest("svg,option,title")){t.nodeValue=t.nodeValue.replace(/\u202f/g,"\u00a0");return;}
     const f=document.createDocumentFragment();t.nodeValue.split(/(\u202f)/).forEach(m=>{if(!m)return;if(m==="\u202f"){const sp=document.createElement("span");sp.className="esp-chiffres fine";sp.textContent=m;f.appendChild(sp);}else f.appendChild(document.createTextNode(m));});
     p.replaceChild(f,t);});}catch(e){}}
-function _espacesChiffres(racine){try{if(!racine)return;racine.querySelectorAll(".mono,.montant-grand").forEach(g=>{
+/* v338 — rangées qui portent une bascule, un « i » ou les montants du convertisseur : elles passent à la ligne si besoin */
+function _rangeesSouples(r){try{(r||document).querySelectorAll(".bascule-an,.bascule-type,.bascule-graphe,.aide-i,.cvr-montants").forEach(e=>{const p=e.parentElement;if(!p)return;if(e.classList.contains("aide-i")&&!/display:\s*flex/.test(p.getAttribute("style")||""))return;p.classList.add("rangee-souple");});}catch(e){}}
+function _espacesChiffres(racine){_rangeesSouples(racine);try{if(!racine)return;racine.querySelectorAll(".mono,.montant-grand").forEach(g=>{
   if(!/[\u00a0\u202f]/.test(g.textContent))return;
   if(getComputedStyle(g).fontFamily.indexOf("Diamond Grotesk Chiffres")<0)return;
   const w=document.createTreeWalker(g,NodeFilter.SHOW_TEXT,null);const L=[];let n;
@@ -4910,18 +5065,33 @@ function _espacesChiffres(racine){try{if(!racine)return;racine.querySelectorAll(
     if(m==="\u00a0"||m==="\u202f"){const sp=document.createElement("span");sp.className=m==="\u202f"?"esp-chiffres fine":"esp-chiffres";sp.textContent=m;f.appendChild(sp);}
     else f.appendChild(document.createTextNode(m));});t.parentNode.replaceChild(f,t);});});}catch(e){}}
 // Rafraîchir en tirant l'écran vers le bas, depuis le haut de la page (pas dans une fenêtre, un champ ou un graphique)
-const _PTR_SEUIL=80;let _ptrY0=null,_ptrD=0;
-function _ptrReset(){_ptrY0=null;_ptrD=0;const p=document.getElementById("ptr");if(p){p.style.height="0";p.textContent="";}}
-document.addEventListener("touchstart",e=>{_ptrY0=null;_ptrD=0;try{
-  if(!currentUser||e.touches.length!==1||window.scrollY>0)return;
-  if(document.querySelector("#modal-root .modal"))return;
-  const c=e.target&&e.target.closest?e.target:null;if(c&&c.closest("input,textarea,select,canvas,.modal,#nav,[data-sans-tirer]"))return;
-  _ptrY0=e.touches[0].clientY;}catch(x){}},{passive:true});
-document.addEventListener("touchmove",e=>{if(_ptrY0==null)return;try{const d=e.touches[0].clientY-_ptrY0;const p=document.getElementById("ptr");
-  if(d<=0||window.scrollY>0){_ptrD=0;if(p){p.style.height="0";p.textContent="";}return;}
-  _ptrD=d;if(p){p.style.height=Math.min(40,Math.round(d*0.4))+"px";p.textContent=d>=_PTR_SEUIL?"Relâche pour actualiser":"Tire pour actualiser";}}catch(x){}},{passive:true});
-document.addEventListener("touchend",()=>{const go=_ptrY0!=null&&_ptrD>=_PTR_SEUIL;_ptrReset();if(go){try{refreshPrices();}catch(x){}}},{passive:true});
-document.addEventListener("touchcancel",_ptrReset,{passive:true});
+// v338 (Yanis) — tirer vers le bas pour recharger, comme dans les apps de l'iPhone : le titre, les onglets du haut et la
+// barre du bas restent fixes ; seul le contenu descend (64 px au plus) et la roue de chargement de l'app (.rech-roue)
+// apparaît dans l'espace dégagé, le temps de la mise à jour. Seulement tout en haut de la page, et seulement pour un
+// geste net (vertical, 80 px). Le rebond du navigateur est coupé (overscroll-behavior) : un seul rechargement ; un
+// navigateur qui ne sait pas le couper garde son propre geste, et celui de l'app se retire.
+const _PTR_SEUIL=80,_PTR_MAX=64;let _ptr=null;
+function _ptrActif(){try{return CSS.supports("overscroll-behavior-y","none")||navigator.standalone===true||matchMedia("(display-mode: standalone)").matches;}catch(e){return false;}}
+function _ptrElements(){const a=document.getElementById("app");const f=a&&a.querySelector(":scope > .fade");if(!f)return null;const o=f.firstElementChild&&f.firstElementChild.matches(".segment,.onglets-analyse,.onglets-pilules,[role=tablist]")?f.firstElementChild:null;return {a,f,haut:o||a.querySelector(":scope > .barre-haut")};}
+function _ptrRoue(){let r=document.getElementById("ptrRoue");if(!r){r=document.createElement("div");r.id="ptrRoue";r.className="ptr-roue";r.setAttribute("aria-hidden","true");r.innerHTML='<span class="rech-roue"></span>';document.body.appendChild(r);}return r;}
+function _ptrPoser(y,anim){const E=_ptr&&_ptr.E;if(!E)return;const a=E.a;{const f=a.querySelector(":scope > .fade"),p=f&&f.firstElementChild;a.classList.toggle("ptr-onglets",!!(p&&p.matches(".segment,.onglets-analyse,.onglets-pilules,[role=tablist]")));}a.style.setProperty("--ptr-y",y+"px");a.classList.toggle("ptr-tire",y>0);a.classList.toggle("ptr-anim",!!anim);
+  const r=_ptrRoue();const hb=E.haut?E.haut.getBoundingClientRect().bottom:0;r.style.top=(hb+Math.max(0,(y-24)/2))+"px";r.style.setProperty("--ptr-op",String(Math.min(1,y/(_PTR_MAX*0.6))));}
+function _ptrFin(){if(!_ptr)return;const E=_ptr.E;_ptr=null;if(!E)return;const a=E.a;a.classList.add("ptr-anim");a.style.setProperty("--ptr-y","0px");const r=document.getElementById("ptrRoue");if(r){r.style.setProperty("--ptr-op","0");r.classList.remove("tourne");}
+  setTimeout(()=>{if(!_ptr)a.classList.remove("ptr-tire","ptr-anim");},260);}
+document.addEventListener("touchstart",e=>{if(_ptr&&_ptr.charge)return;_ptr=null;try{
+  if(!currentUser||e.touches.length!==1||!_ptrActif())return;if(window.scrollY>0||(document.scrollingElement||document.documentElement).scrollTop>0)return;
+  if(document.querySelector("#modal-root .modal,.auth-ecran,#accueil,#carnet,.rech-feuille"))return;
+  const c=e.target&&e.target.closest?e.target:null;if(c&&c.closest("input,textarea,select,canvas,.modal,.nav,#nav,[data-sans-tirer],.barre-haut"))return;
+  for(let z=c;z&&z!==document.body;z=z.parentElement){const s=getComputedStyle(z);if(/(auto|scroll)/.test(s.overflowX)&&z.scrollWidth>z.clientWidth+1)return;}
+  const E=_ptrElements();if(!E)return;_ptr={x0:e.touches[0].clientX,y0:e.touches[0].clientY,d:0,E,ok:null};}catch(x){_ptr=null;}},{passive:true});
+document.addEventListener("touchmove",e=>{if(!_ptr||_ptr.charge)return;try{const dx=e.touches[0].clientX-_ptr.x0,dy=e.touches[0].clientY-_ptr.y0;
+  if(_ptr.ok==null&&(Math.abs(dx)>8||Math.abs(dy)>8))_ptr.ok=dy>0&&dy>Math.abs(dx)*1.5;/* décidé au premier mouvement net : vertical et vers le bas */
+  if(_ptr.ok===false){_ptrPoser(0);_ptr=null;return;}if(_ptr.ok!==true||dy<=0||window.scrollY>0)return;
+  _ptr.d=dy;_ptrPoser(Math.min(_PTR_MAX,Math.round(dy*0.5)));}catch(x){}},{passive:true});
+document.addEventListener("touchend",()=>{if(!_ptr||_ptr.charge)return;const p=_ptr;if(p.ok===true&&p.d>=_PTR_SEUIL){p.charge=true;_ptrPoser(Math.round(_PTR_MAX*0.7),true);_ptrRoue().classList.add("tourne");
+    let fini=false;const fin=()=>{if(fini)return;fini=true;_ptrFin();};let pr=null;try{pr=refreshPrices();}catch(e){}/* dès le lâcher */Promise.resolve(pr).catch(()=>{}).then(fin);setTimeout(fin,8000);}
+  else _ptrFin();},{passive:true});
+document.addEventListener("touchcancel",()=>{if(_ptr&&!_ptr.charge)_ptrFin();},{passive:true});
 
 // ══════════════ GRAPHIQUES & DONUT ══════════════
 function dn(data,colors,sz=120){const tot=data.reduce((s,d)=>s+d[1],0)||1;let a=0;const g=.02,cx=sz/2,cy=sz/2,R=sz*.42,r=sz*.28;let p="";data.forEach((d,i)=>{const f=d[1]/tot;if(f<.001){a+=f;return}const s1=a*Math.PI*2-Math.PI/2+g,e1=(a+f)*Math.PI*2-Math.PI/2-g,l=f>.5?1:0;p+=`<path d="M${cx+R*Math.cos(s1)},${cy+R*Math.sin(s1)} A${R},${R} 0 ${l} 1 ${cx+R*Math.cos(e1)},${cy+R*Math.sin(e1)} L${cx+r*Math.cos(e1)},${cy+r*Math.sin(e1)} A${r},${r} 0 ${l} 0 ${cx+r*Math.cos(s1)},${cy+r*Math.sin(s1)} Z" fill="${colors[i%colors.length]}"/>`;/* v310 : sans contour, comme les autres anneaux */a+=f});return `<svg width="${sz}" height="${sz}" viewBox="0 0 ${sz} ${sz}">${p}</svg>`;}
@@ -4936,7 +5106,7 @@ function lc(data, k, w=300, h=180, pctBase=null, opt=null) {
   const fmtC=(v)=>_montantSvg(v);
 
   if(data.length < 2) {
-    return `<div style="height:${h}px; position:relative; display:flex; flex-direction:column;">
+    return `<div style="min-height:${h}px; position:relative; display:flex; flex-direction:column;">
       <div class="mono" style="font-size:var(--fs-sous-titre); font-weight:bold; color:var(--txt); padding-top:14px;">${fmtC(endVal)}</div>
       <div style="flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; color:var(--mut); font-size:var(--fs-petit); text-align:center; padding-bottom:10px;">
         Acquisition en cours...<br>La courbe apparaîtra au prochain relevé.
@@ -5311,8 +5481,11 @@ window.doA=(pocheName)=>{ const tk=document.getElementById("mk").value.trim(); i
 // (modèles au code, « Email OTP length » = 6 : doit rester 6). Un ancien lien reçu par e-mail marche toujours (init()).
 // « Adresse déjà inscrite » n'est jamais dit à l'écran : on montre l'écran du code comme d'habitude.
 const _CODE_CLE="cvCodeAttente",_CODE_VALIDITE=3600e3,_RENVOI_MS=60e3;
-// PROPOSITION (serveur/compte-existant/) : adresse de la fonction qui envoie « Tu as déjà un compte ». Vide = rien n'est appelé.
-const COMPTE_EXISTANT_URL="";
+// v338 : fonction Supabase « compte-existant » (déployée par Yanis le 30/11/2026, « Verify JWT » désactivé) : elle envoie
+// l'e-mail « Tu as déjà un compte ». Appelée seulement quand Supabase signale une adresse déjà inscrite ; un simple POST
+// JSON { email } avec le seul en-tête Content-Type (la fonction n'autorise que lui). L'écran ne change jamais, quoi qu'elle
+// réponde, et une erreur de la fonction ne bloque jamais l'inscription. Vide = rien n'est appelé.
+const COMPTE_EXISTANT_URL=String(API_KEYS.SUPABASE_URL||"").replace(/\/$/,"")+"/functions/v1/compte-existant";
 let _codeTimer=null;
 function _codeAttente(){try{const o=JSON.parse(localStorage.getItem(_CODE_CLE)||"null");if(!o||!o.email||Date.now()-o.t>_CODE_VALIDITE)return null;return o;}catch(e){return null;}}
 function _codeAttenteEcrire(email,mode){try{localStorage.setItem(_CODE_CLE,JSON.stringify({email,mode,t:Date.now()}));}catch(e){}}
@@ -5583,7 +5756,7 @@ h+="<!--BARRE-HAUT-->";// v264 : la barre du haut est posée à la fin, une fois
 // ─── 1c : bannière de résilience (visible quand un refresh n'a rien pu actualiser) ───
 const _totPos=Object.values(D.poches).reduce((s,p)=>s+p.positions.length,0);
 if(st.ok===false && st.lastUp && _totPos>0 && !(st.loading && Date.now()-st.loadingSince < 30000)){
-h+=`<div class="card" style="background:var(--danger-f);border-color:var(--danger-m);display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;margin-bottom:10px"><span style="font-size:var(--fs-corps);color:var(--txt);font-weight:600;line-height:1.35"><span class="marque-avert fort" aria-hidden="true"></span>Cours non actualisés — service de prix momentanément indisponible. Données possiblement périmées.</span><span onclick="toggleTheme()" style="${BOUTON_THEME_VISIBLE?"":"display:none;"}cursor:pointer;font-size:var(--fs-corps-fort);padding:4px 6px" title="Thème clair/sombre">${(((D&&D.prefs&&D.prefs.theme)||localStorage.getItem("cvTheme")||"dark")==="light")?"🌙":"☀️"}</span><button class="btn btn-d btn-sm" onclick="refreshPrices()" style="flex-shrink:0">Réessayer</button></div>`;
+h+=`<div class="card" style="background:var(--danger-f);border-color:var(--danger-m);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;margin-bottom:10px"><span style="flex:1 1 12em;min-width:0;font-size:var(--fs-corps);color:var(--txt);font-weight:600;line-height:1.35"><span class="marque-avert fort" aria-hidden="true"></span>Cours non actualisés — service de prix momentanément indisponible. Données possiblement périmées.</span>${BOUTON_THEME_VISIBLE?`<span onclick="toggleTheme()" style="cursor:pointer;font-size:var(--fs-corps-fort);padding:4px 6px" title="Thème clair/sombre">${(((D&&D.prefs&&D.prefs.theme)||localStorage.getItem("cvTheme")||"dark")==="light")?"🌙":"☀️"}</span>`:""}<button class="btn btn-d btn-sm" onclick="refreshPrices()" style="flex-shrink:0">Réessayer</button></div>`;
 }
 
 // RÈGLE DE NAVIGATION (étape 0 du chantier titre) : la barre du bas ne doit jamais changer
@@ -5645,7 +5818,7 @@ if(_showImmo&&_biens.length){const eqT=_biens.reduce((s,b)=>s+(_e0(b.valeurEstim
 const _comptes=_widgets.filter(w=>!w.fullyExcl),_horsT=_widgets.filter(w=>w.fullyExcl);
 const _donutData=_comptes.map(w=>[w.name,Math.max(0,w.value)]).filter(x=>x[1]>0);const _donutTot=_donutData.reduce((s,x)=>s+x[1],0)||1;const _donutP=_pctJustes(_donutData.map(x=>x[1]));/* v336 */const _wcol=_donutData.map(x=>(_comptes.find(w=>w.name===x[0])||{}).color||'var(--mut)');
 h+=`<div class="card patri-repartition"><span class="titre-carte-an">Répartition</span><div class="rep-corps">${_donutEnveloppes(_donutData.map((a,i)=>({nom:a[0],v:a[1],col:_wcol[i]})),_donutTot,{nombre:_donutData.length,lib:"catégorie"+(_donutData.length>1?"s":""),titre:"Répartition"})}<div class="rep-legende">${_donutData.map((a,i)=>`<div class="rep-ligne"><span class="rep-carre" style="background:${_wcol[i]}"></span><span class="rep-nom">${esc(a[0])}</span><span class="rep-pct">${vg(_donutP[i],1)} %</span></div>`).join("")}</div></div></div>`;
-const _ligneActif=(w,hors)=>`<div class="carte-actif${hors?" hors-total":""} cv-rise" onclick="${w.oc}">${w.ico?`<span class="actif-ico ${w.ico}">${_icoAn(w.ico,22)}</span>`:_svgPiece(w.color,44)}<div class="actif-txt"><span class="actif-nom">${esc(w.name)}${w.aide?" "+_aideMot(w.aide):""}</span><span class="actif-sous"><span>${esc(w.count)}</span>${(!hors&&w.pl!=null&&Math.round(w.pl)!==0)?_pastilleVar(w.pl>=0,_signeEur(w.pl),false):""}</span></div>${hors?`<span class="pilule-compte">Hors total</span>`:`<span class="actif-montant mono">${_eur(w.value)}</span>`}<span class="hub-chevron">${_icoAn("chevron",20)}</span></div>`;
+const _ligneActif=(w,hors)=>`<div class="carte-actif${hors?" hors-total":""} cv-rise" onclick="${w.oc}">${w.ico?`<span class="actif-ico ${w.ico}">${_icoAn(w.ico,22)}</span>`:_svgPiece(w.color,44)}<div class="actif-txt"><span class="actif-nom">${esc(w.name)}${w.aide?" "+_aideMot(w.aide):""}</span><span class="actif-sous"><span>${esc(w.count)}</span>${(!hors&&w.pl!=null&&Math.round(w.pl)!==0)?_pastilleVar(w.pl>=0,_signeEur(w.pl),false):""}</span></div><span class="actif-droite">${hors?`<span class="pilule-compte">Hors total</span>`:`<span class="actif-montant mono">${_eur(w.value)}</span>`}<span class="hub-chevron">${_icoAn("chevron",20)}</span></span></div>`;
 h+=`<div class="actifs-tete"><h2 class="titre-section-an">Mes actifs</h2><button type="button" class="organiser" onclick="gerer()">${_icoAn("curseurs",16)}Organiser</button></div><div class="actifs-liste">${_comptes.slice().sort((a,b)=>(b.value||0)-(a.value||0)).map(w=>_ligneActif(w,false)).join("")}`;
 if((D.prefs||{}).showBudget!==false){const _bud=computeBudget();h+=`<div class="carte-actif cv-rise" onclick="eBudget()">${_svgPiece("var(--d9)",44)}<div class="actif-txt"><span class="actif-nom">Budget</span><span class="actif-sous"><span>${_bud.sal>0?`Taux d'effort ${vg(_bud.tauxEffort,0)} %`:"Renseigne ton salaire"}</span></span></div>${_bud.sal>0?`<span class="actif-montant mono" style="color:${_bud.capacite>=0?"var(--txt)":"var(--baisse)"}">${_eur(_bud.capacite)}/mois</span>`:""}<span class="hub-chevron">${_icoAn("chevron",20)}</span></div>`;}
 h+=`</div>`;
@@ -5840,7 +6013,7 @@ ${_fluxHtml(_dispFinal, _envCur, _pfE)}
 ${_pruNoteCourbe()}
 </div>
 ${(()=>{const pr=perfReelle();if(!pr)return "";const fmtD=dt=>dt.toLocaleDateString("fr-FR",{day:"2-digit",month:"2-digit",year:"numeric"});const inTxt=(dt)=>{const dd=Math.ceil((dt-Date.now())/86400000);if(dd<=0)return"bientôt";if(dd<30)return"dans environ "+dd+" jour"+(dd>1?"s":"");return"dans environ "+Math.round(dd/30)+" mois";};/* v282 (maquette C3, avis validé) : une jauge vers le délai déjà calculé, à la place du sablier */
-const lockBox=(txt,unl)=>{const t0=pr.start?pr.start.getTime():Date.now(),t1=unl?unl.getTime():Date.now();const p=t1>t0?Math.max(0,Math.min(100,(Date.now()-t0)/(t1-t0)*100)):0;return `<div class="perf-jauge"><div class="perf-jauge-piste"><div class="perf-jauge-rempli cv-grow" style="width:${_nCss(p,1)}%"></div></div><div class="perf-jauge-txt">${txt}</div></div>`;};return `<div class="card" style="margin-bottom:10px"><div class="section" style="display:flex;align-items:center;gap:5px">Performance nette<span class="aide-i" role="button" aria-label="Aide" onclick="toast('La performance nette mesure ce que tes placements ont rapporté, sans compter l\u2019argent que tu as ajouté ou retiré (méthode dite « pondérée dans le temps »). « Depuis le suivi » : depuis le début de ton historique. « Annualisé » : ramené à une année.')">${_icoAn("info",16)}</span></div><div style="display:flex;gap:6px"><div style="flex:1;text-align:center"><div style="font-size:var(--fs-legende);color:var(--dim);">Depuis le suivi</div>${pr.cumLocked?lockBox("disponible "+inTxt(pr.unlockCum),pr.unlockCum):`<div class="mono" style="font-size:var(--fs-sous-titre);font-weight:700;margin-top:2px"><span style="${_vs(pr.cum>=0)}">${pr.cum>=0?"+":""}${vg(pr.cum,1)}\u00a0%</span></div><div style="font-size:var(--fs-legende);color:var(--mut)">hors versements</div>`}</div><div style="flex:1;text-align:center"><div style="font-size:var(--fs-legende);color:var(--dim);">Annualisé</div>${pr.ann!=null?`<div class="mono" style="font-size:var(--fs-sous-titre);font-weight:700;margin-top:2px"><span style="${_vs(pr.ann>=0)}">${pr.ann>=0?"+":""}${vg(pr.ann,1)}\u00a0%</span></div><div style="font-size:var(--fs-legende);color:var(--mut)">par an</div>`:lockBox("disponible "+inTxt(pr.unlockAnn),pr.unlockAnn)}</div></div>${pr.cumLocked?`<div style="font-size:var(--fs-legende);color:var(--mut);margin-top:8px;line-height:1.45;text-align:center">Pas encore assez de recul pour un pourcentage fiable. Attends un peu, ou indique ci-dessous la valeur de ton portefeuille à une date passée.</div>`:`<div style="font-size:var(--fs-legende);color:var(--mut);margin-top:8px;line-height:1.4;text-align:center">Ce que tes placements ont rapporté, sans compter l'argent ajouté ou retiré.</div>`}<div onclick="addHistPoint()" style="text-align:center;margin-top:8px;font-size:var(--fs-petit);color:var(--lien);cursor:pointer">+ Indiquer une valeur passée de ton portefeuille</div></div>`;})()}
+const lockBox=(txt,unl)=>{const t0=pr.start?pr.start.getTime():Date.now(),t1=unl?unl.getTime():Date.now();const p=t1>t0?Math.max(0,Math.min(100,(Date.now()-t0)/(t1-t0)*100)):0;return `<div class="perf-jauge"><div class="perf-jauge-piste"><div class="perf-jauge-rempli cv-grow" style="width:${_nCss(p,1)}%"></div></div><div class="perf-jauge-txt">${txt}</div></div>`;};return `<div class="card" style="margin-bottom:10px"><div class="section" style="display:flex;align-items:center;gap:5px">Performance nette<span class="aide-i" role="button" aria-label="Aide" onclick="toast('La performance nette mesure ce que tes placements ont rapporté, sans compter l\u2019argent que tu as ajouté ou retiré (méthode dite « pondérée dans le temps »). « Depuis le suivi » : depuis le début de ton historique. « Annualisé » : ramené à une année.')">${_icoAn("info",16)}</span></div><div style="display:flex;flex-wrap:wrap;gap:6px"><div style="flex:1 1 7em;text-align:center"><div style="font-size:var(--fs-legende);color:var(--dim);">Depuis le suivi</div>${pr.cumLocked?lockBox("disponible "+inTxt(pr.unlockCum),pr.unlockCum):`<div class="mono" style="font-size:var(--fs-sous-titre);font-weight:700;margin-top:2px"><span style="${_vs(pr.cum>=0)}">${pr.cum>=0?"+":""}${vg(pr.cum,1)}\u00a0%</span></div><div style="font-size:var(--fs-legende);color:var(--mut)">hors versements</div>`}</div><div style="flex:1 1 7em;text-align:center"><div style="font-size:var(--fs-legende);color:var(--dim);">Annualisé</div>${pr.ann!=null?`<div class="mono" style="font-size:var(--fs-sous-titre);font-weight:700;margin-top:2px"><span style="${_vs(pr.ann>=0)}">${pr.ann>=0?"+":""}${vg(pr.ann,1)}\u00a0%</span></div><div style="font-size:var(--fs-legende);color:var(--mut)">par an</div>`:lockBox("disponible "+inTxt(pr.unlockAnn),pr.unlockAnn)}</div></div>${pr.cumLocked?`<div style="font-size:var(--fs-legende);color:var(--mut);margin-top:8px;line-height:1.45;text-align:center">Pas encore assez de recul pour un pourcentage fiable. Attends un peu, ou indique ci-dessous la valeur de ton portefeuille à une date passée.</div>`:`<div style="font-size:var(--fs-legende);color:var(--mut);margin-top:8px;line-height:1.4;text-align:center">Ce que tes placements ont rapporté, sans compter l'argent ajouté ou retiré.</div>`}<div onclick="addHistPoint()" style="text-align:center;margin-top:8px;font-size:var(--fs-petit);color:var(--lien);cursor:pointer">+ Indiquer une valeur passée de ton portefeuille</div></div>`;})()}
 `):""}
 ${anaSub==="portef"?(anaView==="quality"?`${_backBtn("Portefeuille")}${_qualGridHtml()}`:anaView==="rep"?`
 ${_backBtn("Portefeuille")}<div class="tete-outil"><h1 class="titre-outil">Répartition</h1></div>
@@ -9133,9 +9306,9 @@ const ad=_divAgendaData();
 const {earnItems,divItems}=_agendaLists();
 h+=`<h2 style="font-size:var(--fs-titre);font-weight:700;margin:6px 0 14px">Dividendes & Résultats</h2>`;
 h+=`<div class="card" style="margin-bottom:10px">
-<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:2px"><div class="section" style="margin:0">Dividendes de l'année</div><div style="display:flex;align-items:center;gap:8px"><div style="display:flex;background:var(--inp);border-radius:var(--r-petit);padding:2px"><button onclick="setDivNet(false)" class="choix${!divNet?" actif":""}">Brut</button><button onclick="setDivNet(true)" class="choix${divNet?" actif":""}">Net</button></div><span onclick="editTaxes()" style="font-size:var(--fs-legende);color:var(--txt);cursor:pointer;font-weight:600;border:1px solid var(--action);border-radius:var(--r-petit);padding:3px 8px">⚙</span></div></div>
+<div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:2px"><div class="section" style="margin:0">Dividendes de l'année</div><div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px"><div style="display:flex;background:var(--inp);border-radius:var(--r-petit);padding:2px"><button onclick="setDivNet(false)" class="choix${!divNet?" actif":""}">Brut</button><button onclick="setDivNet(true)" class="choix${divNet?" actif":""}">Net</button></div><span onclick="editTaxes()" style="font-size:var(--fs-legende);color:var(--txt);cursor:pointer;font-weight:600;border:1px solid var(--action);border-radius:var(--r-petit);padding:3px 8px">⚙</span></div></div>
 <div class="mono" style="font-size:var(--fs-grand);font-weight:800;color:var(--txt);margin:6px 0 8px">${_eur(ad.tdShown)}<span style="font-size:var(--fs-corps);color:var(--mut);font-weight:500"> /an</span></div>
-<div style="display:flex;gap:6px"><div style="flex:1;background:var(--inp);border-radius:var(--r-moyen);padding:7px;text-align:center"><div style="font-size:var(--fs-legende);color:var(--dim);">≈ par mois</div><div class="mono" style="font-size:var(--fs-corps);font-weight:600;color:var(--txt);margin-top:2px">${_eur(ad.tdShown/12)}</div></div><div style="flex:1;background:var(--inp);border-radius:var(--r-moyen);padding:7px;text-align:center"><div style="font-size:var(--fs-legende);color:var(--dim);display:flex;align-items:center;justify-content:center;gap:4px">Rendement<span class="aide-i" role="button" aria-label="Aide" onclick="event.stopPropagation();_divAideRendement()">${_icoAn("info",16)}</span></div><div class="mono" style="font-size:var(--fs-corps);font-weight:600;margin-top:2px">${vg(ad.rendement,1)}\u00a0%</div></div></div>${ad.suspects.length?`<div onclick="setAgendaSub('div')" style="font-size:var(--fs-legende);color:var(--avert);margin-top:8px;cursor:pointer"><span class="marque-avert" aria-hidden="true"></span>${ad.suspects.length} dividende${ad.suspects.length>1?"s":""} suspect${ad.suspects.length>1?"s":""} non compté${ad.suspects.length>1?"s":""} · <span style="color:var(--lien);font-weight:600">Voir</span></div>`:""}
+<div style="display:flex;flex-wrap:wrap;gap:6px"><div style="flex:1 1 5em;background:var(--inp);border-radius:var(--r-moyen);padding:7px;text-align:center"><div style="font-size:var(--fs-legende);color:var(--dim);">≈ par mois</div><div class="mono" style="font-size:var(--fs-corps);font-weight:600;color:var(--txt);margin-top:2px">${_eur(ad.tdShown/12)}</div></div><div style="flex:1 1 5em;background:var(--inp);border-radius:var(--r-moyen);padding:7px;text-align:center"><div style="font-size:var(--fs-legende);color:var(--dim);display:flex;align-items:center;justify-content:center;gap:4px">Rendement<span class="aide-i" role="button" aria-label="Aide" onclick="event.stopPropagation();_divAideRendement()">${_icoAn("info",16)}</span></div><div class="mono" style="font-size:var(--fs-corps);font-weight:600;margin-top:2px">${vg(ad.rendement,1)}\u00a0%</div></div></div>${ad.suspects.length?`<div onclick="setAgendaSub('div')" style="font-size:var(--fs-legende);color:var(--avert);margin-top:8px;cursor:pointer"><span class="marque-avert" aria-hidden="true"></span>${ad.suspects.length} dividende${ad.suspects.length>1?"s":""} suspect${ad.suspects.length>1?"s":""} non compté${ad.suspects.length>1?"s":""} · <span style="color:var(--lien);font-weight:600">Voir</span></div>`:""}
 ${divNet?`<div style="font-size:var(--fs-legende);color:var(--mut);margin-top:8px;line-height:1.4">Net = brut − ta fiscalité par enveloppe (⚙). Indicatif.</div>`:""}
 </div>`;
 h+=`<div class="card card-tap" onclick="setAgendaSub('div')" style="display:flex;justify-content:space-between;align-items:center;padding:16px;margin-bottom:8px">
@@ -9940,7 +10113,7 @@ window.addEventListener('load',function(){[100,400,800].forEach(function(t){setT
 window.addEventListener('pageshow',function(){setTimeout(snap,120);});
 if(window.visualViewport){window.visualViewport.addEventListener('resize',snap);}
 function legacyIconCheck(){try{
-if(navigator.standalone!==true)return;
+if(navigator.standalone!==true||_navigateurIntegre())return;
 if(localStorage.getItem('cvIconFix'))return;
 if(!(window.innerHeight>=screen.height-2))return;
 if(document.getElementById('iconFixBanner'))return;
