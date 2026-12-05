@@ -27,7 +27,7 @@ function _zoneVisible(){try{const vv=window.visualViewport,ih=window.innerHeight
   s.setProperty("--gene-haut",z.haut+"px");s.setProperty("--gene-bas",z.bas+"px");s.setProperty("--ecran-h",z.h+"px");}catch(e){}}
 function _illusAjuster(r){try{(r||document).querySelectorAll("[data-illu]").forEach(el=>{const z=el.parentElement;if(!z)return;const l=+el.dataset.l||el.offsetWidth,h=+el.dataset.h||el.offsetHeight;if(!(l>0&&h>0))return;
   const cs=getComputedStyle(z);const zw=z.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),zh=z.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
-  const k=Math.max(0,Math.min(1,zw/l,zh/h));const min=+el.dataset.min||0.4;el.style.visibility=k<min?"hidden":"";el.style.setProperty("--illu-k",String(Math.round(k*1000)/1000));
+  const km=parseFloat(getComputedStyle(el).getPropertyValue("--illu-kmax"))||1;const k=Math.max(0,Math.min(km,zw/l,zh/h));const min=Math.min(+el.dataset.min||0.4,0.22);/* v339 : rétrécit jusqu'à 22 % avant de disparaître ; jusqu'à 180 % sur grand écran */el.style.visibility=k<min?"hidden":"";el.style.setProperty("--illu-k",String(Math.round(k*1000)/1000));
   if(window.ResizeObserver&&!z._illuRO){z._illuRO=new ResizeObserver(()=>_illusAjuster(z));z._illuRO.observe(z);}});}catch(e){}}
 _zoneVisible();
 ["resize","orientationchange","pageshow","focus"].forEach(ev=>window.addEventListener(ev,()=>{_zoneVisible();_illusAjuster(document);}));
@@ -375,7 +375,7 @@ h1:not(.nom-titre),h2:not(.nom-titre),h3:not(.nom-titre),[style*="font-size:var(
 /* v262 : grands montants (24 px et plus) en Diamond Grotesk, chiffres compris. Tous les autres chiffres restent en Poppins. */
 .mono[style*="font-size:var(--fs-titre)"],.mono[style*="font-size:var(--fs-grand)"],.mono[style*="font-size:var(--t-24)"],.mono[style*="font-size:var(--t-30)"],.mono[style*="font-size:var(--t-40)"],.montant-grand,.mono.montant-grand{font-family:var(--police-montant);font-synthesis:none}
 /* v337 — zone visible : zones sûres (encoche, barre d'accueil, bords en paysage) et hauteur utile de l'écran ; voir le script du <head> */
-:root{--zs-haut:env(safe-area-inset-top,0px);--zs-bas:env(safe-area-inset-bottom,0px);--zs-g:env(safe-area-inset-left,0px);--zs-d:env(safe-area-inset-right,0px);--ecran-h:100vh;--fs-montant-ajuste:var(--fs-grand);}/* v338 : taille d'un grand montant rétréci pour tenir (posée par _ajusterMontants) */
+:root{--zs-haut:env(safe-area-inset-top,0px);--zs-bas:env(safe-area-inset-bottom,0px);--zs-g:env(safe-area-inset-left,0px);--zs-d:env(safe-area-inset-right,0px);--ecran-h:100vh;--fs-montant-ajuste:var(--fs-grand);--fs-nav-lib:var(--fs-legende);}/* v339 : noms de la barre du bas, rétrécis juste assez pour tenir *//* v338 : taille d'un grand montant rétréci pour tenir (posée par _ajusterMontants) */
 /* ═══ SOCLE-FORMES-FIN ═══ */
 /* ═══ SOCLE-MOUVEMENT-DEBUT ═══════════════════════════════════════════════════════════════════
    Les animations des maquettes (v262), reprises telles quelles : noms, durées et courbes. Branchées sur les écrans
@@ -506,10 +506,10 @@ html.anim-pause .etat-point.cv-pulse::after{animation-play-state:paused;}
 .nav-ico{position:relative;width:56px;height:32px;border-radius:var(--r-pilule);display:flex;align-items:center;justify-content:center;}
 .nav-btn.active .nav-ico{background:var(--nav-actif);}
 .nav-ico svg,.nav-piece svg{display:block;flex-shrink:0;}
-.nav-lib{font-size:var(--fs-legende);font-weight:500;line-height:1.3333;white-space:nowrap;}
+.nav-lib{font-size:var(--fs-nav-lib);font-weight:500;line-height:1.3333;white-space:nowrap;}
 .nav-btn.active .nav-lib,.nav-btn.centre .nav-lib{font-weight:700;}
-.nav-btn.centre{margin-top:-22px;padding-top:0;}
-.nav-piece{width:60px;height:60px;border-radius:var(--r-rond);background:var(--card);display:flex;align-items:center;justify-content:center;box-shadow:var(--ombre-haut);}
+.nav-btn.centre{margin-top:calc(-.366 * min(60px, (100vw - 12px) / 5));padding-top:0;}
+.nav-piece{width:min(60px, (100vw - 12px) / 5);height:auto;aspect-ratio:1;border-radius:var(--r-rond);background:var(--card);display:flex;align-items:center;justify-content:center;box-shadow:var(--ombre-haut);}
 .nav-alerte{position:absolute;top:2px;right:12px;width:8px;height:8px;border-radius:var(--r-rond);background:var(--avert);}
 /* BARRE DU HAUT (v264, maquettes) : grand titre de page, ligne d'état (toucher = actualiser), 3 boutons ronds.
    Pages de détail : barre compacte, sans titre (leur en-tête « ‹ » reste). */
@@ -1111,10 +1111,11 @@ html.chargement,html.chargement body{background:var(--fond-emeraude);}
 .ep-bas{display:flex;flex-direction:column;gap:6px;margin-top:20px;}
 .ep-continuer{width:100%;min-height:54px;font-size:var(--fs-bouton);}
 .ep-livrets{display:flex;flex-direction:column;gap:12px;}
-.ep-lv{display:grid;grid-template-columns:1fr 8.75rem;gap:10px;align-items:end;}
+.ep-lv{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;}.ep-lv-retirer{flex:1 1 100%;text-align:right;order:9;}.ep-lv>.champ-outil{flex:2 1 10rem;}.ep-lv>.champ-outil+.champ-outil{flex:1 1 8rem;}/* v339 : côte à côte quand ça tient, l'un sous l'autre sinon, jamais décalés */
 .ep-ajout{width:100%;min-height:var(--toucher);margin-top:6px;}
 .ep-liste{margin:0 0 10px;padding:4px 14px;}
-.ep-ligne{display:flex;justify-content:space-between;gap:10px;padding:10px 0;font-size:var(--fs-corps);}
+.ep-ligne{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;column-gap:10px;row-gap:4px;padding:10px 0;font-size:var(--fs-corps-fort);}/* v339 : taille du texte normal */
+.ep-ligne-nom{flex:1 1 auto;min-width:auto;}.ep-ligne>.mono{margin-left:auto;}.ep-ligne-actions{display:flex;flex-wrap:wrap;gap:4px 14px;flex:1 1 100%;justify-content:flex-end;}.ep-ligne-ed{font-weight:700;}
 .ep-ligne+.ep-ligne{border-top:1px solid var(--sep);}
 .parcours-ecran.arrivee{background:var(--fond-navy);color:var(--texte-blanc);}
 .ep-arrivee{position:relative;display:flex;flex-direction:column;justify-content:center;min-height:calc(var(--ecran-h,100svh) * .8);}
@@ -1122,14 +1123,14 @@ html.chargement,html.chargement body{background:var(--fond-emeraude);}
 .ep-kicker.clair,.ep-note{color:var(--texte-blanc);}
 .ep-total{font-family:var(--police-titre);font-size:var(--fs-grand);line-height:1.1;}
 .ep-recap{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;}
-.ep-recap span{padding:6px 12px;border-radius:var(--r-pilule);border:1px solid var(--trait-graph-gris-vert);font-size:var(--fs-corps);font-weight:600;}
+.ep-recap > .ep-pastille{padding:6px 12px;border-radius:var(--r-pilule);border:1px solid var(--trait-graph-gris-vert);font-size:var(--fs-corps);font-weight:600;background:none;color:inherit;font-family:inherit;cursor:pointer;text-align:left;}/* v339 : enfants directs seulement (avant, l'espace des milliers devenait une petite pilule vide) */
 .ep-note{margin:18px 0 22px;font-size:var(--fs-corps);line-height:1.5;}
 .ep-p1{position:absolute;top:0;right:10px;}
 .ep-p2{position:absolute;top:70px;left:0;}
 .carte-proche{display:flex;flex-direction:column;gap:8px;margin-top:14px;padding:16px;border-radius:var(--r-carte);background:var(--fond-menthe-claire);}
 .carte-proche b{font-family:var(--police-titre);font-synthesis:none;font-weight:400;font-size:var(--fs-sous-titre);}
 .carte-proche span{font-size:var(--fs-corps);line-height:1.45;color:var(--dim);}
-.proche-actions{display:flex;gap:10px;}
+.proche-actions{display:flex;flex-wrap:wrap;gap:10px;}.proche-actions .btn{flex:1 1 8em;min-width:0;}/* v339 */
 .proche-actions .btn{flex:1;width:auto;}
 .resultat-carnet{display:flex;flex-direction:column;gap:4px;margin-top:12px;cursor:pointer;}
 .jc-plus-tard>summary{min-height:var(--toucher);display:flex;align-items:center;font-size:var(--fs-legende);font-weight:600;text-decoration:underline;cursor:pointer;list-style:none;}
@@ -1145,7 +1146,7 @@ html.chargement,html.chargement body{background:var(--fond-emeraude);}
 .auth-retour{display:inline-flex;align-items:center;gap:2px;align-self:flex-start;min-height:var(--toucher);padding:0;border:0;background:none;color:var(--txt);font-family:var(--police-texte);font-size:var(--fs-bouton);font-weight:600;cursor:pointer;}
 #demoBandeau{position:fixed;left:0;right:0;top:var(--gene-haut,0px);z-index:150;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:max(10px,var(--zs-haut)) 16px 10px;background:var(--fond-navy);color:var(--texte-blanc);font-family:var(--police-texte);font-size:var(--fs-corps);font-weight:600;}
 #demoBandeau .demo-creer{min-height:36px;padding:0 14px;border-radius:var(--r-pilule);border:0;background:var(--fond-emeraude);color:var(--texte-navy);font-family:var(--police-texte);font-weight:700;font-size:var(--fs-corps);cursor:pointer;}
-body:has(#demoBandeau){padding-top:calc(max(8px,var(--zs-haut)) + 56px);}
+body:has(#demoBandeau){padding-top:calc(var(--demo-h,calc(max(8px,var(--zs-haut)) + 48px)) + 8px);}/* v339 : la hauteur réelle du bandeau (une ou deux lignes, zoom) */
 /* v318 — écrans du compte */
 .auth-lien.auth-lien-ligne{display:inline;padding:0;min-height:0;}/* v331 : lien dans une phrase */
 .auth-ecran{position:fixed;inset:0;z-index:240;overflow-y:auto;background:var(--bg);color:var(--txt);font-family:var(--police-texte);}
@@ -1197,7 +1198,7 @@ details.plus-options .po-corps{padding-bottom:8px;}
 .vide-onglet .vide-bouton{width:auto;min-width:220px;min-height:var(--toucher);}
 .carte-env-vide .ce-sous{color:var(--lien);}
 .lc-nouveau .lc-nom{color:var(--lien);font-weight:600;}
-.abandon-voile{position:fixed;inset:0;z-index:260;background:var(--voile);display:flex;align-items:center;justify-content:center;padding:0 24px;}
+.abandon-voile{position:fixed;inset:0;z-index:360;/* v339 : au-dessus des fenêtres */background:var(--voile);display:flex;align-items:center;justify-content:center;padding:0 24px;}
 .abandon-boite{width:100%;max-width:360px;background:var(--card);border-radius:var(--r-carte);padding:20px 18px;display:flex;flex-direction:column;gap:10px;}
 .abandon-texte{margin:0 0 6px;font-size:var(--fs-corps);color:var(--dim);line-height:1.5;}
 .abandon-voile .btn{width:100%;}
@@ -1777,7 +1778,7 @@ body{max-width:480px;margin:0 auto;min-height:var(--ecran-h,100svh);padding:max(
 .chip-s{background:var(--q1);color:var(--sur-q1)}.chip-a{background:var(--q2);color:var(--sur-q2)}.chip-b{background:var(--q3);color:var(--sur-q3)}.chip-c{background:var(--q4);color:var(--sur-q4)}
 .nav{position:fixed;bottom:var(--gene-bas,0px);left:0;right:0;background:var(--navbg);border-top:1px solid var(--bdr);padding:0 max(6px,var(--zs-d)) max(8px,var(--zs-bas)) max(6px,var(--zs-g));z-index:100}
 .nav-inner{display:flex;align-items:flex-start;max-width:480px;margin:0 auto}
-.modal-bg{position:fixed;inset:0;background:var(--voile);z-index:200;display:flex;align-items:flex-end;justify-content:center}
+.modal-bg{position:fixed;inset:0;background:var(--voile);z-index:350;/* v339 : au-dessus de tous les écrans plein écran (premiers pas, compte, carnet, accueil) */display:flex;align-items:flex-end;justify-content:center}
 .modal{width:100%;max-width:480px;max-height:calc(var(--ecran-h,100svh) * .85);overflow-y:auto;background:var(--card);border-radius:var(--r-carte) var(--r-carte) 0 0;padding:10px 16px max(20px,var(--zs-bas));border:1px solid var(--bdr);border-bottom:0;animation:cvMonte var(--duree-montee) var(--courbe-sortie)}
 .field{margin-bottom:10px}.field label{display:block;font-size:var(--fs-legende);color:var(--dim);text-transform:uppercase;margin-bottom:3px}
 .field input,.field select{width:100%;background:var(--inp);border:1px solid var(--bdr);border-radius:var(--r-moyen);color:var(--txt);font-family:var(--police-texte);font-size:var(--fs-corps-fort);padding:8px 10px;outline:none}
@@ -1917,7 +1918,7 @@ body{overflow-wrap:break-word;}
 /* légende d'une enveloppe, fiscalité, devises, champs avec unité : passent à la ligne au lieu de déborder */
 .lp-ligne,.lp-autres,.fisc-env,.conv-devises,.champ-outil-ligne,.cont-ligne{flex-wrap:wrap;}
 .lp-pct,.fisc-montant,.cont-pct{margin-left:auto;}
-.champ-outil-input{flex:1 1 6em;}
+.champ-outil-input{flex:1 1 3.5em;}/* v339 : l'unité (« € ») reste à côté du champ tant que possible */
 .devise-btn{flex:1 1 7em;min-width:0;}
 .bal-nom,.hal-nom{flex-wrap:wrap;}
 .lp-var{white-space:normal;text-align:right;}
@@ -1954,6 +1955,88 @@ body{overflow-wrap:break-word;}
 /* derniers cas étroits : pied de fenêtre, montants du convertisseur, encadrés en ligne */
 .conv-feuille-pied{flex-wrap:wrap;}
 .alerte-bandeau{flex-wrap:wrap;}
+/* v339 — règles automatiques (Yanis : « jamais au cas par cas ») */
+.nav-piece svg{max-width:80%;height:auto;}
+.pastille-var.pv-retour{white-space:normal;max-width:100%;}/* v339 : seulement si elle ne tient pas sur une ligne (_pastillesAjuster) */
+.actif-droite{max-width:100%;flex-wrap:wrap;justify-content:flex-end;}/* le montant et la flèche passent à la ligne plutôt que de sortir */
+/* 7.5 / 7.10 — hauteur réduite (paysage, zoom) : barre du bas et titre plus compacts, pour laisser l'écran au contenu */
+@media (max-height:30em){
+.nav-btn{padding-top:3px;gap:1px;min-height:0;}
+.nav-ico{height:26px;}
+.nav-btn.centre{margin-top:calc(-.2 * min(46px, (100vw - 12px) / 5));}
+.nav-piece{width:min(46px, (100vw - 12px) / 5);}
+.nav{padding-bottom:max(4px,var(--zs-bas));}
+.barre-haut{margin:8px 0 6px;}
+.barre-titre{font-size:var(--fs-section);}
+.barre-haut .etat-ligne{min-height:32px;}
+#demoBandeau{padding-top:max(6px,var(--zs-haut));padding-bottom:6px;}
+#demoBandeau .demo-creer{min-height:30px;}
+}
+/* 7.6 — bandeau de la démo : une ligne tant que possible (le texte passe à la ligne dans sa case, le bouton reste à côté) */
+#demoBandeau{flex-wrap:wrap;gap:6px 8px;padding-left:max(12px,var(--zs-g));padding-right:max(12px,var(--zs-d));}
+#demoBandeau > span{flex:1 1 9em;min-width:0;font-size:var(--fs-corps);}/* une ligne tant que le texte et le bouton tiennent ; sinon le bouton passe dessous */
+#demoBandeau .demo-creer{flex:0 1 auto;max-width:100%;white-space:normal;padding:0 12px;}
+/* zoom maximum : écran très étroit (moins de 9,5 caractères) — tout passe à la ligne, marges réduites, aucun mot ne sort */
+@media (max-width:9.5em){
+body{overflow-wrap:anywhere;}
+#demoBandeau{flex-wrap:wrap;padding:4px 6px;gap:4px;}
+#demoBandeau > span{font-size:var(--fs-legende);}
+#demoBandeau .demo-creer{white-space:normal;min-height:26px;padding:0 8px;font-size:var(--fs-legende);}
+.btn,.bandeau-actions > *,.retour,.organiser,.lien-detail,.heros-bouton,.acc-passer,.acc-suivant{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere;}
+.btn{padding-left:6px;padding-right:6px;}
+.bandeau{flex-wrap:wrap;}.bandeau-actions{flex-shrink:1;flex-wrap:wrap;min-width:0;max-width:100%;}
+.carte-actif > svg,.ep-case > svg,.carte-env > svg,.surv-ligne > svg{width:28px;height:28px;flex:none;}
+.hub-chevron,.lc-chevron{display:none;}/* flèches décoratives : la ligne entière se touche */
+.carte-actif,.card{padding-left:8px;padding-right:8px;}
+.pilule-compte,.pastille-var,.pct,.cont-pct,.surv-val,.hal-vise,.lp-val,.lp-qte{white-space:normal;max-width:100%;}
+.carte-actif{gap:4px 6px;padding-left:6px;padding-right:6px;}.actif-droite{gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:100%;}.actif-montant{font-size:var(--fs-corps);white-space:normal;}
+.pilule-compte{min-width:0;padding:0 4px;}
+.env-tete{flex-wrap:wrap;gap:6px;}.env-tete > *:first-child svg{width:36px;height:36px;}.env-sous{display:inline;}
+.ep-case{grid-template-columns:minmax(0,1fr) auto;padding:8px;gap:6px;}.ep-case > svg{display:none;}
+.carte-conviction{flex-wrap:wrap;gap:6px;padding:10px;}.carte-conviction > svg{width:28px;height:28px;}
+.modal{padding-left:8px;padding-right:8px;}
+.surv-entete{flex-wrap:wrap;}
+#modal-root [style*="grid-template-columns"],#app [style*="grid-template-columns"]{grid-template-columns:minmax(0,1fr)!important;}/* grilles écrites en ligne : une colonne */
+#modal-root [style*="display:flex"] > *{min-width:0;}
+#modal-root [style*="flex-shrink:0"],#app [style*="flex-shrink:0"]{flex-shrink:1!important;min-width:0;}
+.surv-tk{width:auto;flex:1 1 auto;white-space:normal;overflow:visible;}
+.et-val,.mp-val,.tg-val,.tf-val{white-space:normal;overflow:visible;text-overflow:clip;}/* jamais de « … » sur un montant : il passe à la ligne */
+.perim-ligne{flex-wrap:wrap;}
+.insecable{white-space:normal;}
+.surv-conv{flex-wrap:wrap;padding:0 6px;max-width:100%;}.surv-milieu{flex-basis:100%;}
+.surv-bloc{padding-left:8px;padding-right:8px;}.surv-ico{width:28px;height:28px;}
+}
+/* 7.7 — une décoration ne recouvre jamais un élément utile (_decoLibre la masque si elle le toucherait) */
+.deco-masquee{visibility:hidden!important;}
+/* 7.1 — accueil sur ordinateur et tablette : plus d'écran de téléphone au milieu ; mêmes éléments, mieux proportionnés */
+@media (min-width:46em){
+#accueil{left:0!important;right:0!important;width:auto;margin-left:0;}
+#accueil .acc-scene{--illu-kmax:1.8;}
+#accueil .acc-carte{min-height:0;padding-left:max(24px,calc((100% - 34rem) / 2));padding-right:max(24px,calc((100% - 34rem) / 2));}
+#accueil .acc-espace{flex:0 0 28px;}
+}
+@media (min-width:30em) and (min-aspect-ratio:5/4){
+#accueil{flex-direction:row;align-items:flex-start;}
+#accueil .acc-haut{flex:1 1 55%;min-height:0;height:100%;align-self:stretch;}
+#accueil .acc-carte{flex:0 0 min(34rem,52%);margin-top:0;border-radius:0;justify-content:flex-start;padding:24px max(24px,var(--zs-d)) max(24px,var(--zs-bas)) 28px;min-height:100%;}/* grandit avec son texte : c'est l'accueil qui défile */
+#accueil .acc-carte > :first-child{margin-top:auto;}#accueil .acc-carte > :last-child{margin-bottom:auto;}/* centré quand il y a la place, jamais coupé en haut */
+#accueil[data-choix="1"] .acc-carte{min-height:0;}
+#accueil .acc-espace{flex:0 0 28px;}
+#accueil .acc-illu-zone{bottom:24px;}
+}
+/* 7.4 — le logo laisse toujours la place à « Passer » (il rétrécit au lieu de passer dessous) */
+.acc-logo{max-width:calc(100% - 7.5rem - max(24px,var(--zs-g)));height:auto;max-height:26px;object-fit:contain;object-position:left center;}
+/* 7.5 — écran minuscule (zoom maximum) : le bandeau de la démo défile avec la page au lieu de rester fixé */
+@media (max-width:9.5em),(max-height:20em){#demoBandeau{position:absolute;}}
+/* 7.2 — petit écran : la carte prend la hauteur de son texte, le dessin garde le reste (il rétrécit au lieu de disparaître) */
+@media (max-height:40em) and (max-aspect-ratio:5/4){#accueil .acc-carte,#accueil[data-choix="1"] .acc-carte{min-height:0;}}
+/* 7.3 — les points ne collent jamais au texte */
+.acc-espace{min-height:12px;}
+/* 5.8 — « C'est prêt » sur grand écran : les pièces suivent le contenu centré au lieu de rester en haut */
+.ep-p1{top:max(0px,calc(50% - 15rem));}
+.ep-p2{top:max(70px,calc(50% - 10.5rem));}
+.nc-code{font-size:var(--fs-legende);font-weight:500;color:var(--mut);white-space:nowrap;}/* v339 : le code après le nom, en plus petit */
+.esp-chiffres{padding:0!important;border:0!important;margin:0!important;background:none!important;}/* v339 : l'espace des milliers reste une espace, quel que soit le style de la pastille ou du bouton qui la contient */
 .cv-ligne{flex-wrap:wrap;column-gap:12px;row-gap:2px;}.cv-ligne>span:last-child{margin-left:auto;}/* fiche › Description : la valeur passe sous son libellé quand elle ne tient pas */.pave-date .pave-mois,.pave-date .pave-jour{line-height:1.15;}
 .montant-ajuste{font-size:var(--fs-montant-ajuste)!important;}/* grand montant rétréci pour tenir dans son cadre (_ajusterMontants) */
 /* v338 — démarrage fluide : sous l'écran de chargement, les animations de l'app attendent (elles se jouent quand on les voit) */
@@ -1961,13 +2044,11 @@ html.chargement #app :is(.fade,.cv-rise,.cv-grow,.cv-growy,.cv-draw,.cv-pop,.cv-
 
 /* v338 — tirer pour recharger : rebond du navigateur coupé (un seul rechargement) ; seul le contenu glisse */
 html,body{overscroll-behavior-y:none;}
-#app.ptr-tire > .fade > *,#app.ptr-tire > :not(.ptr):not(.barre-haut):not(.entete-detail):not(.fade){translate:0 var(--ptr-y,0px);}/* « translate » : indépendant des animations d'entrée (transform) ; les messages sous le titre glissent aussi */
-#app.ptr-tire > .fade > :is(.segment,.onglets-analyse,.onglets-pilules,[role=tablist]):first-child{translate:none;}
-#app.ptr-anim > .fade > *,#app.ptr-anim > :not(.ptr):not(.barre-haut):not(.entete-detail):not(.fade){transition:translate .25s ease;}
-#app.ptr-tire.ptr-onglets > :not(.ptr):not(.barre-haut):not(.entete-detail):not(.fade){translate:none;}/* avec des onglets (classe posée par _ptrPoser) : ce qui est au-dessus d'eux reste en place */
-.ptr-roue{position:fixed;left:50%;margin-left:-12px;width:24px;height:24px;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:90;}
+/* v339 : le déplacement est posé bloc par bloc par _ptrPoser (« translate », indépendant des animations d'entrée) */
+.ptr-roue{position:fixed;left:50%;margin-left:-18px;width:36px;height:36px;border-radius:var(--r-rond);background:var(--card);border:1px solid var(--bdr);box-shadow:var(--ombre-flottante);display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:90;}
+.ptr-roue .rech-roue{width:20px;height:20px;border-width:2px;border-color:var(--bdr);border-top-color:var(--action);}
 .ptr-roue .rech-roue{animation-play-state:paused;}.ptr-roue.tourne .rech-roue{animation-play-state:running;}
-@media (prefers-reduced-motion:reduce){#app.ptr-anim > .fade > *,#app.ptr-anim > :not(.ptr):not(.barre-haut):not(.entete-detail):not(.fade){transition:none;}}
+
 /* 3e rang d'une ligne : un seul texte (les espaces autour de la flèche restent) ; équivalent en euros à droite, plus petit */
 .lp-cours-txt{min-width:0;}.lp-eq.lp-var{font-size:var(--fs-legende);padding-left:8px;}
 .heros-encaisse{flex-wrap:wrap;}.heros-encaisse>:last-child{margin-left:auto;}/* « Déjà encaissé » : le montant passe dessous */.conv-feuille-pied .btn{flex:1 1 8em;}
@@ -2013,7 +2094,7 @@ if ('serviceWorker' in navigator) {
 // Clés API sensibles déplacées côté serveur (Worker Cloudflare).
 // Seules les clés Supabase restent ici : l'anon key est conçue pour le client
 // et est sécurisée par les politiques RLS.
-const APP_VERSION = "338";
+const APP_VERSION = "339";
 const WORKER_URL = "https://proud-bar-fc46yahoo-proxy.bya-2mo.workers.dev";
 // Détecteur de mise à jour : l'app installée (PWA) garde souvent l'ancienne
 // version en cache navigateur même après un déploiement → "je déploie mais rien
@@ -2724,6 +2805,7 @@ function _pilePlacer(){try{const c=document.getElementById("pileBas")||{style:{}
   const _bes=navVisible?(hNav+dep+16+(hPers?hPers+8:0)):(hPers?hPers+24:0);/* v338 : seulement si la barre (texte agrandi) ou les messages demandent plus que la marge habituelle */
   document.body.style.paddingBottom=_bes>_def+0.5?"calc("+_bes+"px + var(--gene-bas,0px))":"";/* v337 : + la bande cachée par la barre du navigateur */
   const m=document.querySelector("#modal-root .modal");if(m)m.style.paddingBottom=hPers?(hNav+dep+hPers+24)+"px":"";
+  document.querySelectorAll(".auth-ecran > .auth-corps").forEach(a=>{a.style.paddingBottom=hPers?"calc("+(hPers+24)+"px + max(32px,var(--zs-bas)))":"";});/* v339 : un message de la pile ne cache jamais « Continuer » des premiers pas */
 }catch(e){}}
 function _bandeau(o){const c=_pile();let b=o.id?document.getElementById(o.id):null;
   if(!b){b=document.createElement("div");if(o.id)b.id=o.id;
@@ -2947,7 +3029,9 @@ function _perfTodayHtml(d){const val=d.bV||0;const gain=d.bPL||0;const pv=d.bInv
 return _carteHeros({compact:true,texte:`<span class="heros-libelle">Ta bourse aujourd'hui</span><span class="mono montant-grand heros-montant">${_eur(Math.round(val))}</span><span class="heros-pastille">${_pastilleVar(gain>=0,`${gain>=0?"+":"−"}${_eur(Math.abs(Math.round(gain)))} depuis tes achats · ${pv>=0?"+":"−"}${vg(Math.abs(pv),1)} %`,false)}</span>${hp.n?`<span class="heros-note">hors ${hp.n} ligne${hp.n>1?"s":""} exclue${hp.n>1?"s":""} de la performance (${_eur(Math.round(hp.v))})</span>`:""}<div class="heros-encaisse"><span>Déjà encaissé <span class="heros-encaisse-sous">(ventes passées)</span></span>${Math.round(realised)===0?`<span class="mono heros-encaisse-zero">${_eur(0)}</span>`:_pastilleVar(realised>=0,`${realised>=0?"+":"−"}${_eur(Math.abs(Math.round(realised)))}`,false)}</div>`});}
 // Liste à cocher : enveloppes comptées dans la performance.
 // Décomposition du patrimoine total (ⓘ) : bourse + objets + immo + liquidités.
-window._patriInfo=()=>{const d=ga();const cash=D.cash||0;const bourse=_bPos().reduce((s,x)=>s+x.v,0);const objets=d.tF-cash-bourse;const immo=d.tN-d.tF;const row=(l,v)=>`<div style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--sep);font-size:var(--fs-corps)"><span style="color:var(--dim)">${l}</span><span class="mono" style="font-weight:600">${_eur(Math.round(v))}</span></div>`;sm(`<div style="display:flex;justify-content:space-between;margin-bottom:6px"><h3 style="font-size:var(--fs-sous-titre);font-weight:700">Ton patrimoine total</h3><button class="btn-x" onclick="cm()">✕</button></div><div style="font-size:var(--fs-petit);color:var(--mut);margin-bottom:10px">De quoi se compose ton patrimoine.</div>${row("Bourse (titres, crypto, fonds)",bourse)}${objets>1?row("Objets (montres, véhicules)",objets):""}${immo>1?row("Immobilier",immo):""}${row("Livrets et comptes",cash)}<div style="display:flex;justify-content:space-between;padding:11px 0 2px;font-size:var(--fs-corps-fort);font-weight:800"><span>Patrimoine total</span><span class="mono">${_eur(Math.round(d.tN))}</span></div><button class="btn btn-s" style="width:100%;margin-top:12px" onclick="cm()">Compris</button>`);};
+window._patriInfo=()=>{const d=ga();const cash=D.cash||0;const bourse=_bPos().reduce((s,x)=>s+x.v,0);const _hors=d.tF-cash-bourse;/* v339 : ce qui n'est pas en Bourse, rangé par type d'enveloppe (avant, tout s'appelait « Objets ») */
+  let objets=0,contrats=0;Object.keys(D.poches||{}).forEach(n=>{if(_inBourse(n)||(D.prefs&&D.prefs.pocheExclTotal&&D.prefs.pocheExclTotal[n]))return;const t=_typeEnveloppe(n).type,v=(D.poches[n]&&D.poches[n].valeur)||0;if(t==="objets"||n===_ENV_OBJETS)objets+=v;else if(t==="av"||t==="pee"||t==="per")contrats+=v;});
+  const autres=_hors-objets-contrats;const immo=d.tN-d.tF;const row=(l,v)=>`<div style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--sep);font-size:var(--fs-corps)"><span style="color:var(--dim)">${l}</span><span class="mono" style="font-weight:600">${_eur(Math.round(v))}</span></div>`;sm(`<div style="display:flex;justify-content:space-between;margin-bottom:6px"><h3 style="font-size:var(--fs-sous-titre);font-weight:700">Ton patrimoine total</h3><button class="btn-x" onclick="cm()">✕</button></div><div style="font-size:var(--fs-petit);color:var(--mut);margin-bottom:10px">De quoi se compose ton patrimoine.</div>${row("Bourse (titres, crypto, fonds)",bourse)}${contrats>1?row("Assurance vie et épargne salariale",contrats):""}${autres>1?row("Autres enveloppes",autres):""}${objets>1?row("Objets (montres, véhicules)",objets):""}${immo>1?row("Immobilier",immo):""}${row("Livrets et comptes",cash)}<div style="display:flex;justify-content:space-between;padding:11px 0 2px;font-size:var(--fs-corps-fort);font-weight:800"><span>Patrimoine total</span><span class="mono">${_eur(Math.round(d.tN))}</span></div><button class="btn btn-s" style="width:100%;margin-top:12px" onclick="cm()">Compris</button>`);};
 function _perimetreHtml(){const names=Object.keys((D&&D.poches)||{});if(!names.length)return"";/* v279 — maquette C5 : pièce de couleur, vrai interrupteur à droite, enveloppe ignorée en texte discret */
 const rows=names.map(n=>{const inc=_perfInc(n);const val=(D.poches[n]&&D.poches[n].valeur)||0;return `<div class="perim-ligne${inc?"":" ignoree"}" onclick="togglePerfEnv('${escAttr(n)}')">${_svgPiece(_pocheColor(n),36)}<div class="perim-txt"><span class="perim-nom">${esc(n)}</span><span class="perim-val mono">${_eur(Math.round(val))}</span></div><span class="interrupteur${inc?" on":""}" role="switch" aria-checked="${!!inc}" aria-label="${escAttr(n)} comptée dans la performance"><span class="interrupteur-rond"></span></span></div>`;}).join("");
 const _inc=names.filter(_perfInc),_totP=_inc.reduce((s,n)=>s+((D.poches[n]&&D.poches[n].valeur)||0),0);/* v281 (maquette C5, avis validé) */
@@ -4302,6 +4386,7 @@ async function refreshPrices(){if(_demo)return;/* v319 : en démo, cours figés 
   const _rpTimeout=setTimeout(()=>{if(st.loading){st.loading=false;cd=900;R();}},35000);
   let cnt=0,ok=false;
   const nowMs = Date.now();
+  const _maj=[];/* v339 : mises à jour retenues, appliquées ensemble à la fin */
 
   try{
     // Les cours sont appliqués au D COURANT, après chaque réponse, et seulement sur les champs de
@@ -4314,38 +4399,39 @@ async function refreshPrices(){if(_demo)return;/* v319 : en démo, cours figés 
       // v257 : une crypto en euros reçoit le cours en euros de CoinGecko, une crypto en dollars le cours en
 // dollars. CoinGecko sans cours en euros (panne) : le prix en dollars de secours (CoinGecko, Coinbase,
 // Binance) est converti au taux du jour ; sans taux du dollar, la crypto garde son dernier cours.
-if(D.poches.Crypto)D.poches.Crypto.positions.forEach(p=>{const _ce=curOf(p)==="EUR";const _usdEur=(cp[p.ticker]!=null&&toEur("USD")>0)?cp[p.ticker]*toEur("USD"):null;const _px=_ce?((cp._eur&&cp._eur[p.ticker]!=null)?cp._eur[p.ticker]:_usdEur):cp[p.ticker];if(_px!=null){_applyPx(p,_px,nowMs);const _ch=_ce?(window._cryptoChgEur||{})[p.ticker]:(window._cryptoChg||{})[p.ticker];if(_ch!=null){p.dayPct=_ch;p.dayPctAt=nowMs;}cnt++}});
+_maj.push(()=>{if(D.poches.Crypto)D.poches.Crypto.positions.forEach(p=>{const _ce=curOf(p)==="EUR";const _usdEur=(cp[p.ticker]!=null&&toEur("USD")>0)?cp[p.ticker]*toEur("USD"):null;const _px=_ce?((cp._eur&&cp._eur[p.ticker]!=null)?cp._eur[p.ticker]:_usdEur):cp[p.ticker];if(_px!=null){_applyPx(p,_px,nowMs);const _ch=_ce?(window._cryptoChgEur||{})[p.ticker]:(window._cryptoChg||{})[p.ticker];if(_ch!=null){p.dayPct=_ch;p.dayPctAt=nowMs;}cnt++}});});
       ok=true;
     }catch(e){}
 
     try{
       const sp=await fetchStocks();
-      Object.values(D.poches).forEach(p=>p.positions.forEach(pos=>{
+      _maj.push(()=>Object.values(D.poches).forEach(p=>p.positions.forEach(pos=>{
         const _u=_symUS(pos);if(_u&&sp[_u]!=null){_applyPx(pos,sp[_u],nowMs);pos.quoteTs=null;/* v266 : heure inconnue, le cours officiel Yahoo (quotefull) le remplace dès qu'il arrive */const _pc=(window._usPrevClose||{})[_u];if(_pc>0){pos.prevClose=_pc;pos.dayPct=(pos.cours-_pc)/_pc*100;pos.dayPctAt=nowMs;}cnt++}
-      }));
+      })));
       ok=true;
     }catch(e){}
 
     try{
       const eup=await fetchEuStocks();
-      Object.values(D.poches).forEach(p=>p.positions.forEach(pos=>{
+      _maj.push(()=>Object.values(D.poches).forEach(p=>p.positions.forEach(pos=>{
         const _y=_symYahoo(pos);const eu=_y?eup[_y]:null;
         if(eu!=null){_applyPx(pos,eu.price,nowMs);pos.quoteTs=eu.t?eu.t*1000:null;pos.w52h=eu.w52h;pos.w52l=eu.w52l;if(eu.pc>0){pos.prevClose=eu.pc;pos.dayPct=(pos.cours-eu.pc)/eu.pc*100;pos.dayPctAt=nowMs;}cnt++}
-      }));
+      })));
     }catch(e){console.warn("EU stocks fail:",e)}
 
     // v256 : les nouveaux taux s'AJOUTENT aux derniers connus ; en cas d'échec on garde tout, et la
     // ligne « MAJ » de l'accueil le signale discrètement.
-    try{const rates=await fetchFxRates();if(!_fxAppliquer(rates))_fxEtat.echec=true;}catch{_fxEtat.echec=true;}
+    try{const rates=await fetchFxRates();_maj.push(()=>{if(!_fxAppliquer(rates))_fxEtat.echec=true;});}catch{_fxEtat.echec=true;}
 
     try{
       const gp=await fetchGold();
-      if(gp&&D.poches["Métaux"]){
+      _maj.push(()=>{if(gp&&D.poches["Métaux"]){
         const coin=D.poches["Métaux"].positions.find(p=>p.ticker==="50PESO");
         if(coin){coin.cours=gp; coin.lastUpd=nowMs; cnt++}
-      }
+      }});
     }catch{}
 
+    _maj.forEach(f=>{try{f();}catch(e){console.warn("maj cours",e);}});/* v339 : tout d'un coup */
     Object.values(D.poches).forEach(p=>p.positions.forEach(pos=>{
       if(!pos.cours7jDate||(Date.now()-pos.cours7jDate)>7*86400000){
         pos.cours7j=pos.cours;
@@ -4356,7 +4442,8 @@ if(D.poches.Crypto)D.poches.Crypto.positions.forEach(p=>{const _ce=curOf(p)==="E
     rc(D);
     const now=new Date();
     const ts=now.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
-    st.lastUp=ts;st.lastUpAt=Date.now();st.ok=(cnt>0);st.count=cnt;
+    const _cotes=Object.values(D.poches).reduce((s,p)=>s+(p.positions||[]).filter(z=>!z.manual).length,0);/* v339 */
+    st.lastUp=ts;st.lastUpAt=Date.now();st.ok=(cnt>0)||_cotes===0;st.count=cnt;
 
     const immoEq = D.immobilier ? D.immobilier.equityNette || 0 : 0;
     const tv = Object.values(D.poches).reduce((s,p)=>s+p.valeur,0) + D.cash + immoEquityInTotal(D) - pocheExclSum(D);
@@ -4434,7 +4521,7 @@ async function loadUserEnv() {
     try{_navRestaure();}catch(e){}
     R();
     /* v319 : l'accueil se montre avant le compte (plus après la connexion) */
-    if(window._parcoursAuto!==false&&!(D.prefs&&D.prefs.parcoursFait)&&_acctEmpty())setTimeout(()=>{try{_parcoursOuvrir();}catch(e){}},350);/* v320 : « Qu'as-tu comme épargne ? » */
+    try{_parcoursAuDemarrage();}catch(e){}/* v320 : « Qu'as-tu comme épargne ? » ; v339 : reprise là où on s'était arrêté */
 
     try{ _bandeauConflits(); _bandeauAvisPremier(); }catch(e){}
     // Portefeuille absent du serveur (nouveau compte) : on le crée depuis la copie locale. En cas
@@ -4908,11 +4995,11 @@ function _envEntete(sel,n,nv){const exclu=!!(D.prefs&&D.prefs.pocheExclTotal&&D.
  +`<div class="env-tete"><div class="cv-float">${_svgPiece(_pocheColor(sel),56)}</div><div class="env-tete-texte"><h1 class="env-titre">${esc(sel)}</h1><span class="env-sous">${sous}${n!=null&&!["objets","epargne"].includes(_typeEnveloppe(sel).type)?" "+_aideMot("ligne"):""}${exclu?' <span class="pilule pilule-mini pilule-neutre">hors total</span>':""}</span></div></div>`;}
 function _signeE(v){return isPriv()?"•••":(v>=0?"+":"−")+fmtE_(Math.abs(v))+"\u00a0€";}
 function _tauxLigne(cur){if(cur!=="USD")return "";const o=_tauxEurUsd();if(!o.t)return "";return `<p class="taux-ligne">1\u00a0€ = ${vg(o.t,4)}\u00a0$${o.secours?" · taux de secours":""}</p>`;}/* v314 : seulement sur les écrans en dollars */
-function _envTuiles(p,sel){const ventes=(D.sales||[]).filter(s=>s.poche===sel);const real=ventes.reduce((s,v)=>s+(v.pl||0),0);const pl=p.valeur-p.investi;
+function _envTuiles(p,sel){const ventes=(D.sales||[]).filter(s=>s.poche===sel);const real=ventes.reduce((s,v)=>s+(v.pl||0),0);const pl=p.valeur-p.investi;const _inconnu=(p.positions||[]).some(z=>z.pruInconnu);/* v339 : versé inconnu → gain inconnu, pas 0 */
  const _fxc=[...new Set(p.positions.map(curOf).filter(c=>c!=="EUR"))];const _ofx=_fxc.length===1?_fxc[0]:null;const _fsym=_ofx?curSym(_ofx):"";
  const invFx=_ofx?p.positions.filter(x=>curOf(x)===_ofx).reduce((s,x)=>s+(_pruCur(x)===_ofx?x.qty*x.pru:(_conv(x.qty*x.pru,_pruCur(x),_ofx)||0)),0):0;const valFx=_ofx?p.positions.filter(x=>curOf(x)===_ofx).reduce((s,x)=>s+x.qty*_coursValo(x),0):0;
- const T=[["Investi",isPriv()?"•••":fmtE_(p.investi)+"\u00a0€","",_ofx?fmt_(invFx)+" "+_fsym:""],["Valeur",isPriv()?"•••":fmtE_(p.valeur)+"\u00a0€","",_ofx?fmt_(valFx)+" "+_fsym:""],
-   [pl>=0?"Plus-value":"Moins-value",_signeE(pl),pl>=0?"hausse":"baisse",_ofx?(_e0(valFx)-_e0(invFx)>=0?"+":"−")+fmt_(Math.abs(_e0(valFx)-_e0(invFx)))/* v336 */+" "+_fsym:""],
+ const T=[_inconnu?["Investi","—","","non renseigné"]:["Investi",isPriv()?"•••":fmtE_(p.investi)+"\u00a0€","",_ofx?fmt_(invFx)+" "+_fsym:""],["Valeur",isPriv()?"•••":fmtE_(p.valeur)+"\u00a0€","",_ofx?fmt_(valFx)+" "+_fsym:""],
+   _inconnu?["Plus-value","—","","gain non renseigné"]:[pl>=0?"Plus-value":"Moins-value",_signeE(pl),pl>=0?"hausse":"baisse",_ofx?(_e0(valFx)-_e0(invFx)>=0?"+":"−")+fmt_(Math.abs(_e0(valFx)-_e0(invFx)))/* v336 */+" "+_fsym:""],
    [real<0?"Perte sur ventes passées":"Gain sur ventes passées",ventes.length?_signeE(real):"—",ventes.length?(real>=0?"hausse":"baisse"):"",ventes.length?"sur "+ventes.length+" vente"+(ventes.length>1?"s":""):"aucune vente"]];
  return _tauxLigne(_fxc.includes("USD")?"USD":null)/* v327 (Yanis) : dès un titre en dollars */+`<div class="env-tuiles">${T.map(t=>`<div class="env-tuile"><span class="et-lib">${t[0]}</span><span class="mono montant-grand et-val${t[2]?" "+t[2]:""}">${t[1]}</span>${t[3]?`<span class="et-sous">${t[3]}</span>`:""}</div>`).join("")}</div>`;}
 function _envRepartition(p,sel){const tri=[...p.positions].sort((a,b)=>(b.valeur||0)-(a.valeur||0));const tot=tri.reduce((s,x)=>s+(x.valeur||0),0)||1;
@@ -4922,7 +5009,7 @@ function _envRepartition(p,sel){const tri=[...p.positions].sort((a,b)=>(b.valeur
  const barre=(D.prefs&&D.prefs.envGraph)==="barre";
  const g=barre?`<div class="barre-empilee env-barre" role="img" aria-label="Poids des positions de ${escAttr(sel)}">${itG.map((x,i)=>`<div class="cv-grow" style="width:${_nCss(x.v/tot*100,1)}%;background:${x.col};animation-delay:${_nCss(i*0.04,2)}s"></div>`).join("")}</div>`
    :_donutEnveloppes(itG,tot,{epais:22,ecart:2.5,pas:0.06,nombre:tri.length,lib:_motLignes(tri.length,_typeEnveloppe(sel).type),titre:"Camembert"});
- const leg=`<div class="legende-pos">${it.map((x,_k)=>`<div class="lp-ligne"><span class="lp-carre" style="background:${x.col}"></span><span class="lp-nom">${esc(x.nom)}</span><span class="lp-pct">${vg(_pG[_k],1)}\u00a0%</span></div>`).join("")}${coupe?`<button type="button" class="lp-autres" aria-expanded="${plus}" onclick="_envPlusBascule('${escAttr(sel)}')"><span class="lp-carre" style="background:var(--part-autres)"></span><span class="lp-nom">${plus?"Réduire":reste.length+" autres"}</span>${plus?"":`<span class="lp-pct">${vg(_pG[it.length],1)}\u00a0%</span>`}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"${plus?' style="transform:rotate(180deg)"':""}><path d="M6 9l6 6 6-6"></path></svg></button>`:""}</div>`;
+ const leg=`<div class="legende-pos">${it.map((x,_k)=>`<div class="lp-ligne"><span class="lp-carre" style="background:${x.col}"></span><span class="lp-nom">${_nomEtCode(x.nom,sel,top[_k]?_nomAffiche(top[_k],28):null)}</span><span class="lp-pct">${vg(_pG[_k],1)}\u00a0%</span></div>`).join("")}${coupe?`<button type="button" class="lp-autres" aria-expanded="${plus}" onclick="_envPlusBascule('${escAttr(sel)}')"><span class="lp-carre" style="background:var(--part-autres)"></span><span class="lp-nom">${plus?"Réduire":reste.length+" autres"}</span>${plus?"":`<span class="lp-pct">${vg(_pG[it.length],1)}\u00a0%</span>`}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"${plus?' style="transform:rotate(180deg)"':""}><path d="M6 9l6 6 6-6"></path></svg></button>`:""}</div>`;
  const bt=(v,lib,svg)=>`<button type="button" aria-pressed="${(v==="barre")===barre}" class="${(v==="barre")===barre?"actif":""}" onclick="_envGraphe('${v}')">${svg}${lib}</button>`;
  return `<div class="card env-repartition"><div class="er-tete"><span class="er-titre">Répartition</span><div class="bascule-graphe" role="group" aria-label="Type de graphique">${bt("barre","Barre",'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M3 9h18M3 15h12"></path></svg>')}${bt("camembert","Camembert",'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9h-9z"></path></svg>')}</div></div>${barre?g+leg:`<div class="er-corps">${g}${leg}</div>`}</div>`;}
 window._envGraphe=v=>{D.prefs=D.prefs||{};D.prefs.envGraph=v;save();};
@@ -5001,11 +5088,15 @@ window.addEventListener("resize",()=>{_ajusterValeurs(document);_alignerTuiles(d
 const _CRANS_VALEUR=["cran-1","cran-2","cran-3","cran-4"];
 function _fonduFiltres(r){try{(r||document).querySelectorAll(".filtres-actu").forEach(f=>{f.classList.toggle("fondu-d",f.scrollWidth>f.clientWidth+1&&f.scrollLeft+f.clientWidth<f.scrollWidth-2);});}catch(e){}}
 document.addEventListener("scroll",e=>{const t=e.target;if(t&&t.classList&&t.classList.contains("filtres-actu"))_fonduFiltres(t.parentNode);},{capture:true,passive:true});
-function _navLibelles(){try{const n=document.querySelector(".nav");if(!n||getComputedStyle(n).display==="none")return;n.classList.remove("nav-icones");const L=[].slice.call(n.querySelectorAll(".nav-btn"));
-  if(L.some(b=>{const l=b.querySelector(".nav-lib");return l&&l.getBoundingClientRect().width>b.getBoundingClientRect().width+0.5;}))n.classList.add("nav-icones");}catch(e){}}/* v338 */
-function _ajusterMontants(r){try{(r||document).querySelectorAll(".montant-grand,.heros-montant,.tuile-montant,.mono").forEach(e=>{e.classList.remove("montant-ajuste");e.style.removeProperty("--fs-montant-ajuste");const p=e.parentElement;if(!p||!e.getClientRects().length)return;if(!e.matches(".montant-grand,.heros-montant,.tuile-montant")&&parseFloat(getComputedStyle(e).getPropertyValue("font-size"))<18)return;
-  const cs=getComputedStyle(p),dispo=p.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),bes=Math.max(e.scrollWidth,e.getBoundingClientRect().width);
-  if(dispo>0&&bes>dispo+0.5){const fs=parseFloat(getComputedStyle(e).getPropertyValue("font-size"));e.style.setProperty("--fs-montant-ajuste",Math.max(12,Math.floor(fs*dispo/bes*10)/10-0.2)+"px");e.classList.add("montant-ajuste");}});}catch(e){}}/* v338 */
+function _navLibelles(){try{const n=document.querySelector(".nav");if(!n||getComputedStyle(n).display==="none")return;n.classList.remove("nav-icones");n.style.removeProperty("--fs-nav-lib");const L=[].slice.call(n.querySelectorAll(".nav-btn"));
+  let r=1;L.forEach(b=>{const l=b.querySelector(".nav-lib");if(!l)return;const w=l.getBoundingClientRect().width,d=b.getBoundingClientRect().width-2;if(w>d&&d>0)r=Math.min(r,d/w);});if(r>=1)return;/* v339 : les noms rétrécissent juste assez */
+  const l0=n.querySelector(".nav-lib");const fs=parseFloat(getComputedStyle(l0).getPropertyValue("font-size"))*r;if(fs>=9){n.style.setProperty("--fs-nav-lib",(Math.floor(fs*10)/10)+"px");return;}
+  n.classList.add("nav-icones");}catch(e){}}/* v338 ; v339 : icônes seules en dernier recours (même 9 px ne tient pas) */
+function _ajusterMontants(r){try{const E_=[...(r||document).querySelectorAll(".montant-grand,.heros-montant,.tuile-montant,.mono")];
+  E_.forEach(e=>{if(e.classList.contains("montant-ajuste")){e.classList.remove("montant-ajuste");e.style.removeProperty("--fs-montant-ajuste");}});/* v339 : 1) tout remettre, 2) tout mesurer, 3) tout appliquer — une seule mise en page (avant : une par montant, très lent dans Safari) */
+  const A=E_.map(e=>{const p=e.parentElement;if(!p||!e.getClientRects().length)return null;const fs=parseFloat(getComputedStyle(e).getPropertyValue("font-size"));if(!e.matches(".montant-grand,.heros-montant,.tuile-montant")&&fs<18)return null;
+    const cs=getComputedStyle(p),dispo=p.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),bes=Math.max(e.scrollWidth,e.getBoundingClientRect().width);return dispo>0&&bes>dispo+0.5?Math.max(12,Math.floor(fs*dispo/bes*10)/10-0.2):null;});
+  E_.forEach((e,i)=>{if(A[i]!=null){e.style.setProperty("--fs-montant-ajuste",A[i]+"px");e.classList.add("montant-ajuste");}});}catch(e){}}/* v338 */
 // v338 (Yanis) : les animations en boucle (pièces qui flottent, étoiles) suivent une horloge commune. Une pièce recréée
 // quand l'écran est redessiné (arrivée des cours) reprend exactement là où en était l'ancienne : plus de saut. Le dessin
 // ne change pas ; « réduire les animations » les fige toujours (SOCLE-MOUVEMENT).
@@ -5013,7 +5104,18 @@ function _animContinue(r){try{const t=performance.now()/1000;(r||document).query
   // calage sur l'horloge des animations du document (la même dans tous les navigateurs) ; sinon, retard négatif
   void getComputedStyle(e).animationName;const A=e.getAnimations?e.getAnimations().filter(a=>/^cv(Float|Float2|Twinkle)$/.test(a.animationName||"")):[];
   if(A.length&&document.timeline&&document.timeline.currentTime!=null){A.forEach(a=>{try{a.startTime=d0*1000;}catch(x){}});}else e.style.animationDelay=(d0-t).toFixed(3)+"s";});}catch(e){}}
-function _ajusterValeurs(r){_animContinue(r);_fonduFiltres(r);_navLibelles();_ajusterMontants(r);try{_pilePlacer();}catch(e){}try{(r||document).querySelectorAll(".lp-bas,.lp-cours").forEach(e=>{e.classList.remove("lp-serre");const K=[e].concat([].slice.call(e.children));K.forEach(k=>{k.style.flexWrap="nowrap";k.style.whiteSpace="nowrap";});if(e.scrollWidth>e.clientWidth+1)e.classList.add("lp-serre");K.forEach(k=>{k.style.flexWrap="";k.style.whiteSpace="";});});}catch(e){}/* v337, v338 */try{(r||document).querySelectorAll(".bref-tuile-tk").forEach(e=>{e.classList.remove("reduit");if(e.scrollWidth>e.clientWidth+1)e.classList.add("reduit");});}catch(e){}try{(r||document).querySelectorAll(".tuiles-graphe .tg-val,.mp-tuiles .mp-val").forEach(v=>{v.classList.remove.apply(v.classList,_CRANS_VALEUR);
+function _decoTextes(el){const L=[];el.querySelectorAll("button,[role=button],a,.pastille-var,.aide-i,.heros-aide").forEach(b=>L.push(b.getBoundingClientRect()));
+  const w=document.createTreeWalker(el,NodeFilter.SHOW_TEXT);let n;while((n=w.nextNode())){if(!n.nodeValue.trim())continue;const rg=document.createRange();rg.selectNodeContents(n);[...rg.getClientRects()].forEach(q=>L.push(q));}return L.filter(q=>q.width>0&&q.height>0);}
+function _decoLibre(r){try{const R0=r||document;const G=[[".carte-heros",".heros-contenu",".heros-etoile,.heros-piece2,.heros-piece1"],[".ep-arrivee",".ep-arrivee > :not(.cv-float):not(.cv-float2)",".ep-arrivee > .cv-float,.ep-arrivee > .cv-float2"]];
+  const T=[];G.forEach(([cs,us,ds])=>{const C=R0.matches&&R0.matches(cs)?[R0]:[...R0.querySelectorAll(cs)];C.forEach(c=>{const D_=[...c.querySelectorAll(ds)].filter(d=>d.parentElement===c);D_.forEach(d=>d.classList.remove("deco-masquee"));T.push([c,us,D_]);});});
+  const M=[];T.forEach(([c,us,D_])=>{const U=[];[...c.querySelectorAll(us)].forEach(u=>{if(!D_.includes(u))U.push(..._decoTextes(u));});D_.forEach(d=>{const q=d.getBoundingClientRect();if(q.width&&U.some(u=>Math.min(u.right,q.right)-Math.max(u.left,q.left)>1&&Math.min(u.bottom,q.bottom)-Math.max(u.top,q.top)>1))M.push(d);});});
+  M.forEach(d=>d.classList.add("deco-masquee"));/* toutes les mesures d'abord, puis les changements : une seule mise en page */}catch(e){}}
+function _demoHauteur(){try{const b=document.getElementById("demoBandeau");if(b)document.documentElement.style.setProperty("--demo-h",Math.ceil(b.getBoundingClientRect().height)+"px");else document.documentElement.style.removeProperty("--demo-h");}catch(e){}}
+function _pastillesAjuster(r){try{const P_=[...(r||document).querySelectorAll(".pastille-var")];P_.forEach(p=>p.classList.remove("pv-retour"));/* écrire d'abord, puis tout mesurer en une fois (sinon une mise en page par pastille) */
+  const A=P_.map(p=>{const c=p.parentElement;if(!c||!p.getClientRects().length)return false;const cs=getComputedStyle(c);const dispo=c.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight);return dispo>0&&p.getBoundingClientRect().width>dispo+0.5;});
+  P_.forEach((p,i)=>{if(A[i])p.classList.add("pv-retour");});}catch(e){}}
+function _ajusterValeurs(r){_animContinue(r);_decoLibre(r);_demoHauteur();_pastillesAjuster(r);_fonduFiltres(r);_navLibelles();_ajusterMontants(r);try{_pilePlacer();}catch(e){}try{const L_=[...(r||document).querySelectorAll(".lp-bas,.lp-cours")];const KK=L_.map(e=>{e.classList.remove("lp-serre");const K=[e].concat([].slice.call(e.children));K.forEach(k=>{k.style.flexWrap="nowrap";k.style.whiteSpace="nowrap";});return K;});
+  const S_=L_.map(e=>e.scrollWidth>e.clientWidth+1);KK.forEach(K=>K.forEach(k=>{k.style.flexWrap="";k.style.whiteSpace="";}));L_.forEach((e,i)=>{if(S_[i])e.classList.add("lp-serre");});}catch(e){}/* v337, v338 ; v339 : écrire, mesurer, écrire — une seule mise en page */try{(r||document).querySelectorAll(".bref-tuile-tk").forEach(e=>{e.classList.remove("reduit");if(e.scrollWidth>e.clientWidth+1)e.classList.add("reduit");});}catch(e){}try{(r||document).querySelectorAll(".tuiles-graphe .tg-val,.mp-tuiles .mp-val").forEach(v=>{v.classList.remove.apply(v.classList,_CRANS_VALEUR);
   for(let i=0;i<_CRANS_VALEUR.length&&v.scrollWidth>v.clientWidth+1;i++){if(i)v.classList.remove(_CRANS_VALEUR[i-1]);v.classList.add(_CRANS_VALEUR[i]);}});}catch(e){}}
 try{document.fonts&&document.fonts.ready.then(()=>_alignerTuiles(document));}catch(e){}
 // v270 : dans une rangée d'onglets qui défile (pastilles de la fiche, barres d'onglets), l'onglet actif est ramené dans la vue.
@@ -5072,12 +5174,23 @@ function _espacesChiffres(racine){_rangeesSouples(racine);try{if(!racine)return;
 // navigateur qui ne sait pas le couper garde son propre geste, et celui de l'app se retire.
 const _PTR_SEUIL=80,_PTR_MAX=64;let _ptr=null;
 function _ptrActif(){try{return CSS.supports("overscroll-behavior-y","none")||navigator.standalone===true||matchMedia("(display-mode: standalone)").matches;}catch(e){return false;}}
-function _ptrElements(){const a=document.getElementById("app");const f=a&&a.querySelector(":scope > .fade");if(!f)return null;const o=f.firstElementChild&&f.firstElementChild.matches(".segment,.onglets-analyse,.onglets-pilules,[role=tablist]")?f.firstElementChild:null;return {a,f,haut:o||a.querySelector(":scope > .barre-haut")};}
+const _PTR_FIXE=".segment,.onglets-analyse,.onglets-pilules,[role=tablist],.retour,.retour-croise";
+function _ptrElements(){const a=document.getElementById("app");const f=a&&a.querySelector(":scope > .fade");if(!f)return null;
+  // en haut du contenu : onglets ou retour (« ‹ Bourse / CTO ») restent fixes, comme le titre
+  const fixes=[];for(const c of f.children){if(c.matches(_PTR_FIXE)||c.querySelector(":scope > .retour")){fixes.push(c);continue;}break;}
+  const dehors=[...a.children].filter(c=>c!==f&&!c.matches(".ptr,.barre-haut,.entete-detail,.retour-croise"));
+  const bougent=[...f.children].filter(c=>!fixes.includes(c)).concat(fixes.length?[]:dehors);/* avec des onglets ou un retour, ce qui est au-dessus d'eux reste en place */
+  const haut=fixes.length?fixes[fixes.length-1]:(a.querySelector(":scope > .retour-croise")||a.querySelector(":scope > .barre-haut")||a.querySelector(":scope > .entete-detail"));
+  return {a,f,haut,bougent};}
 function _ptrRoue(){let r=document.getElementById("ptrRoue");if(!r){r=document.createElement("div");r.id="ptrRoue";r.className="ptr-roue";r.setAttribute("aria-hidden","true");r.innerHTML='<span class="rech-roue"></span>';document.body.appendChild(r);}return r;}
-function _ptrPoser(y,anim){const E=_ptr&&_ptr.E;if(!E)return;const a=E.a;{const f=a.querySelector(":scope > .fade"),p=f&&f.firstElementChild;a.classList.toggle("ptr-onglets",!!(p&&p.matches(".segment,.onglets-analyse,.onglets-pilules,[role=tablist]")));}a.style.setProperty("--ptr-y",y+"px");a.classList.toggle("ptr-tire",y>0);a.classList.toggle("ptr-anim",!!anim);
-  const r=_ptrRoue();const hb=E.haut?E.haut.getBoundingClientRect().bottom:0;r.style.top=(hb+Math.max(0,(y-24)/2))+"px";r.style.setProperty("--ptr-op",String(Math.min(1,y/(_PTR_MAX*0.6))));}
-function _ptrFin(){if(!_ptr)return;const E=_ptr.E;_ptr=null;if(!E)return;const a=E.a;a.classList.add("ptr-anim");a.style.setProperty("--ptr-y","0px");const r=document.getElementById("ptrRoue");if(r){r.style.setProperty("--ptr-op","0");r.classList.remove("tourne");}
-  setTimeout(()=>{if(!_ptr)a.classList.remove("ptr-tire","ptr-anim");},260);}
+function _ptrDoux(){try{return !matchMedia("(prefers-reduced-motion: reduce)").matches;}catch(e){return true;}}
+// pose la position tout de suite (mesures exactes) ; les mouvements du doigt passent par _ptrSuivre (une fois par image)
+function _ptrPoser(y,anim,E0){const E=E0||(_ptr&&_ptr.E);if(!E)return;const a=E.a;a.classList.toggle("ptr-tire",y>0);a.classList.toggle("ptr-anim",!!anim);
+  const tr=anim&&_ptrDoux()?"translate .28s cubic-bezier(.2,.8,.3,1)":"none";E.bougent.forEach(el=>{el.style.transition=tr;el.style.translate=y>0?"0 "+y+"px":"0 0";});E.y=y;
+  const r=_ptrRoue();const hb=E.haut?E.haut.getBoundingClientRect().bottom:0;r.style.top=(hb+Math.max(4,(y-36)/2))+"px";r.style.setProperty("--ptr-op",String(Math.min(1,y/(_PTR_MAX*0.6))));}
+function _ptrSuivre(y){const p=_ptr;if(!p)return;p.cible=y;if(p.raf)return;const f=()=>{if(!p.raf)return;cancelAnimationFrame(p.raf);clearTimeout(p.to);p.raf=0;if(_ptr===p&&!p.charge)_ptrPoser(p.cible,false);};p.raf=requestAnimationFrame(f);p.to=setTimeout(f,48);/* secours : une fenêtre qui ne dessine pas d'image (cachée) suit quand même */}
+function _ptrFin(){if(!_ptr)return;const E=_ptr.E;if(_ptr.raf){cancelAnimationFrame(_ptr.raf);clearTimeout(_ptr.to);}_ptr=null;if(!E)return;_ptrPoser(0,true,E);E.a.classList.add("ptr-tire");const r=document.getElementById("ptrRoue");if(r){r.style.setProperty("--ptr-op","0");r.classList.remove("tourne");}
+  setTimeout(()=>{if(_ptr)return;E.a.classList.remove("ptr-tire","ptr-anim");E.bougent.forEach(el=>{el.style.translate="";el.style.transition="";});},_ptrDoux()?320:0);}
 document.addEventListener("touchstart",e=>{if(_ptr&&_ptr.charge)return;_ptr=null;try{
   if(!currentUser||e.touches.length!==1||!_ptrActif())return;if(window.scrollY>0||(document.scrollingElement||document.documentElement).scrollTop>0)return;
   if(document.querySelector("#modal-root .modal,.auth-ecran,#accueil,#carnet,.rech-feuille"))return;
@@ -5086,8 +5199,8 @@ document.addEventListener("touchstart",e=>{if(_ptr&&_ptr.charge)return;_ptr=null
   const E=_ptrElements();if(!E)return;_ptr={x0:e.touches[0].clientX,y0:e.touches[0].clientY,d:0,E,ok:null};}catch(x){_ptr=null;}},{passive:true});
 document.addEventListener("touchmove",e=>{if(!_ptr||_ptr.charge)return;try{const dx=e.touches[0].clientX-_ptr.x0,dy=e.touches[0].clientY-_ptr.y0;
   if(_ptr.ok==null&&(Math.abs(dx)>8||Math.abs(dy)>8))_ptr.ok=dy>0&&dy>Math.abs(dx)*1.5;/* décidé au premier mouvement net : vertical et vers le bas */
-  if(_ptr.ok===false){_ptrPoser(0);_ptr=null;return;}if(_ptr.ok!==true||dy<=0||window.scrollY>0)return;
-  _ptr.d=dy;_ptrPoser(Math.min(_PTR_MAX,Math.round(dy*0.5)));}catch(x){}},{passive:true});
+  if(_ptr.ok===false){if(_ptr.raf)cancelAnimationFrame(_ptr.raf);_ptrPoser(0);_ptr=null;return;}if(_ptr.ok!==true||dy<=0||window.scrollY>0)return;
+  _ptr.d=dy;_ptrSuivre(Math.min(_PTR_MAX,Math.round(dy*0.5)));}catch(x){}},{passive:true});
 document.addEventListener("touchend",()=>{if(!_ptr||_ptr.charge)return;const p=_ptr;if(p.ok===true&&p.d>=_PTR_SEUIL){p.charge=true;_ptrPoser(Math.round(_PTR_MAX*0.7),true);_ptrRoue().classList.add("tourne");
     let fini=false;const fin=()=>{if(fini)return;fini=true;_ptrFin();};let pr=null;try{pr=refreshPrices();}catch(e){}/* dès le lâcher */Promise.resolve(pr).catch(()=>{}).then(fin);setTimeout(fin,8000);}
   else _ptrFin();},{passive:true});
@@ -5269,7 +5382,7 @@ window._immoAlleger=_immoAlleger;
 window.saveImmo=(bienId)=>{const nom=((document.getElementById('inom')||{}).value||'').trim()||"Bien";const val=pn(document.getElementById('iv').value);const mc=pn(document.getElementById('imc').value);const mt=pn(document.getElementById('imt').value);const mm=pn(document.getElementById('imm').value);const pc=pn(document.getElementById('ipc').value);const pm=pn(document.getElementById('ipm').value);const ld=document.getElementById('ild').value||new Date().toISOString().slice(0,10);if(!(val>0))return toast("Renseigne au moins la valeur du bien.");if(!D.immobilier)D.immobilier={biens:[]};if(!Array.isArray(D.immobilier.biens))D.immobilier.biens=[];let b=bienId?D.immobilier.biens.find(x=>x.id===bienId):null;if(!b){b={id:"b"+Date.now().toString(36)};D.immobilier.biens.push(b);}b.nom=nom;b.valeurEstimee=val;b.type=((document.getElementById('itype')||{}).value)||'residence';b.loyer=b.type==='locatif'?pn((document.getElementById('iloyer')||{}).value):0;b.exclureTE=!!((document.getElementById('iexcl')||{}).checked);b.exclureTotal=!!((document.getElementById('iexclTotal')||{}).checked);if(mc>0||pc>0){b.mortgage={mainCapital:mc>0?mc:0,mainTaux:mt>0?mt/100:0,mainMensualite:mm>0?mm:0,ptzCapital:pc>0?pc:0,ptzMensualite:pm>0?pm:0,lastPayment:ld};b.capitalRestant=Math.round((mc+pc)*100)/100;}else{b.mortgage=null;b.capitalRestant=0;}applyMortgagePayments();cm();save();};
 let _ficheChargesOpen=false,_curBienFiche=null;
 function bienChargesMonthly(b){let dep=0,rev=0;((b&&b.charges)||[]).forEach(c=>{const m=c.period==='an'?((c.amount||0)/12):(c.amount||0);if(c.type==='revenu')rev+=m;else dep+=m;});return{dep,rev,net:rev-dep};}
-window.bienFiche=(id)=>{const biens=(D.immobilier&&D.immobilier.biens)||[];const b=biens.find(x=>x.id===id);if(!b)return;_curBienFiche=id;const eq=(b.valeurEstimee||0)-(b.capitalRestant||0);const mens=b.mortgage?((b.mortgage.ptzMensualite||0)+(b.mortgage.mainMensualite||0)):0;const proj=b.mortgage?mortgageProjection(b.mortgage):null;const cmn=bienChargesMonthly(b);const charges=(b.charges||[]);const netCol=_vs(cmn.net>=0);let body=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px"><div style="display:flex;align-items:center;gap:8px"><h3 style="font-size:var(--fs-sous-titre);font-weight:700">🏠 ${esc(b.nom||'Bien')}</h3>${b.exclureTotal?'<span style="font-size:var(--fs-legende);padding:1px 5px;border-radius:var(--r-petit);background:var(--mut-f);color:var(--dim);font-weight:600">hors total</span>':''}</div><div><span onclick="eImmo('${escAttr(id)}')" style="color:var(--txt);font-size:var(--fs-corps);cursor:pointer;margin-right:10px">${_icoAn("crayon",14)}Modifier</span><button class="btn-x" onclick="cm()">✕</button></div></div>`;
+window.bienFiche=(id)=>{const biens=(D.immobilier&&D.immobilier.biens)||[];const b=biens.find(x=>x.id===id);if(!b)return;_curBienFiche=id;const eq=(b.valeurEstimee||0)-(b.capitalRestant||0);const mens=b.mortgage?((b.mortgage.ptzMensualite||0)+(b.mortgage.mainMensualite||0)):0;const proj=b.mortgage?mortgageProjection(b.mortgage):null;const cmn=bienChargesMonthly(b);const charges=(b.charges||[]);const netCol=_vs(cmn.net>=0);let body=`<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px"><div style="display:flex;align-items:center;gap:8px"><h3 style="font-size:var(--fs-sous-titre);font-weight:700;display:flex;align-items:center;gap:6px">${_icoAn("maison",20)}${esc(b.nom||'Bien')}</h3>${b.exclureTotal?'<span style="font-size:var(--fs-legende);padding:1px 5px;border-radius:var(--r-petit);background:var(--mut-f);color:var(--dim);font-weight:600">hors total</span>':''}</div><div><span onclick="eImmo('${escAttr(id)}')" style="color:var(--txt);font-size:var(--fs-corps);cursor:pointer;margin-right:10px">${_icoAn("crayon",14)}Modifier</span><button class="btn-x" onclick="cm()">✕</button></div></div>`;
 body+=`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px">${[['Valeur',fmt_(b.valeurEstimee||0)+'\u00a0€'],['Equity',fmt_(eq)+'\u00a0€'],['Restant',fmt_(b.capitalRestant||0)+'\u00a0€']].map(s=>`<div style="background:var(--inp);border:1px solid var(--bdr);border-radius:var(--r-moyen);padding:8px 6px;text-align:center"><div style="font-size:var(--fs-legende);color:var(--dim);">${s[0]}</div><div class="mono" style="font-size:var(--fs-corps);font-weight:700;margin-top:3px">${s[1]}</div></div>`).join('')}</div>`;
 if(mens>0||proj){body+=`<div style="font-size:var(--fs-legende);color:var(--mut);text-align:center;margin-bottom:14px">${mens>0?'crédit '+fmt2_(mens)+'\u00a0€/mois':''}${proj?' · soldé '+String(proj.endDate.getMonth()+1).padStart(2,'0')+'/'+proj.endDate.getFullYear():''}</div>`;}else{body+=`<div style="height:6px"></div>`;}
 body+=`<div style="background:var(--inp);border:1px solid var(--bdr);border-radius:var(--r-moyen);padding:12px"><div onclick="toggleFicheCharges()" style="display:flex;align-items:center;justify-content:space-between;cursor:pointer"><span class="section">Charges &amp; revenus</span><span style="display:flex;align-items:center;gap:8px"><span class="mono" style="font-size:var(--fs-corps);font-weight:700;${netCol}">${cmn.net>=0?'+':''}${_eur(cmn.net)}/mois</span><span style="color:var(--mut);font-size:var(--fs-corps)">${_ficheChargesOpen?'▾':'▸'}</span></span></div>`;
@@ -5465,7 +5578,11 @@ window._posAjouter=async(poche)=>{const g=id=>document.getElementById(id);const 
   if(!man){const cur=(g("mcur")&&g("mcur").value)||rt.dataset.pickedCur||_curDeSymbole(rt.dataset.pickedSym||g("mk").value)||"";if(!cur){_posErrAfficher([["mcur","Choisis la monnaie dans laquelle le titre s'achète."]]);return;}}
   if(!D.poches[poche]){D.poches[poche]={sante:"7,0",positions:[]};D.prefs=D.prefs||{};D.prefs.pocheType=D.prefs.pocheType||{};if(poche===_ENV_OBJETS)D.prefs.pocheType[poche]="objets";D.prefs.pocheFamily=D.prefs.pocheFamily||{};if(poche===_ENV_OBJETS)D.prefs.pocheFamily[poche]="nc";}
   const n0=D.poches[poche].positions.length,ca=rt.dataset.codeAuto==="1",pi=rt.dataset.pruInconnu==="1";delete rt.dataset.codeAuto;delete rt.dataset.pruInconnu;
-  window._sansCarnet=man;doA(poche);window._sansCarnet=false;const nv=D.poches[poche].positions[n0];if(nv&&man){if(ca)nv.codeAuto=true;if(pi)nv.pruInconnu=true;save();}};
+  window._sansCarnet=man;doA(poche);window._sansCarnet=false;const nv=D.poches[poche].positions[n0];if(nv&&man){if(ca)nv.codeAuto=true;if(pi)nv.pruInconnu=true;save();}
+  if(nv){try{_brouillonEffacer();}catch(e){}}/* v339 : ajout réussi = plus de brouillon « Tu avais commencé à ajouter… » au prochain démarrage */
+  // v339 — détailler un contrat : le fonds ajouté est PRIS sur « Valeur du contrat » (le contrat garde sa valeur), au lieu de s'y ajouter
+  try{if(nv&&nv.titre!=="Valeur du contrat"){const P=D.poches[poche].positions;const va=P.find(z=>z!==nv&&z.codeAuto&&z.titre==="Valeur du contrat");if(va){const vf=(Number(nv.qty)||0)*(Number(nv.cours)||0)*(curOf(nv)==="EUR"?1:(toEur(curOf(nv))||1));const vv=(Number(va.qty)||0)*(Number(va.cours)||0);const reste=Math.max(0,vv-vf);
+    if(reste<=0.005)P.splice(P.indexOf(va),1);else{const k=vv>0?reste/vv:0;va.pru=va.pruInconnu?reste:(Number(va.pru)||0)*(Number(va.qty)||1)*k;va.qty=1;va.cours=reste;va.manualUpdated=Date.now();}rc(D);save();}}}catch(e){}};
 window.doA=(pocheName)=>{ const tk=document.getElementById("mk").value.trim(); if(!tk)return toast("Renseigne un ticker.");
  // v258 : même ticker mais autre cotation (SHEL / SHEL.L) dans la même enveloppe → refus clair, jamais de fusion.
  {const _rt=document.getElementById("modal-root");const _ps=(_rt&&_rt.dataset.pickedSym)||"";const _cand={ticker:tk,avSymbol:_ps};const _e=_ps?_conflitCotation(pocheName,_cand):null;if(_e)return toast(_conflitTexte(pocheName,_cand,_e));} if((D.poches[pocheName].positions||[]).some(x=>String(x.ticker).toUpperCase()===tk.toUpperCase()))return toast(tk+" est déjà dans cette enveloppe. Ouvre la position et utilise \"+ Acheter\" pour l'augmenter."); const _q=pn(document.getElementById("mq").value); const _p=pn(document.getElementById("mp").value); const _x=pn(document.getElementById("mx").value); if(_q<=0)return toast("La quantité doit être supérieure à 0."); if(_p<0||_x<0)return toast("Le PRU et le cours ne peuvent pas être négatifs."); const root=document.getElementById("modal-root"); const pickedSym=root.dataset.pickedSym||""; const pickedCur=root.dataset.pickedCur||""; const pos={ titre:document.getElementById("mt").value||tk, ticker:tk, qty:_q, pru:_p, cours:_x }; const _curSel=document.getElementById("mcur"); const _curRes=(_curSel&&_curSel.value)||pickedCur||_curDeSymbole(pickedSym||tk)||"";
@@ -5754,7 +5871,7 @@ h+="<!--BARRE-HAUT-->";// v264 : la barre du haut est posée à la fin, une fois
   try{h+=_achatBandeau();}catch(e){}
 
 // ─── 1c : bannière de résilience (visible quand un refresh n'a rien pu actualiser) ───
-const _totPos=Object.values(D.poches).reduce((s,p)=>s+p.positions.length,0);
+const _totPos=Object.values(D.poches).reduce((s,p)=>s+p.positions.filter(z=>!z.manual).length,0);/* v339 : titres cotés seulement (une valeur saisie à la main n'attend aucun cours) */
 if(st.ok===false && st.lastUp && _totPos>0 && !(st.loading && Date.now()-st.loadingSince < 30000)){
 h+=`<div class="card" style="background:var(--danger-f);border-color:var(--danger-m);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;margin-bottom:10px"><span style="flex:1 1 12em;min-width:0;font-size:var(--fs-corps);color:var(--txt);font-weight:600;line-height:1.35"><span class="marque-avert fort" aria-hidden="true"></span>Cours non actualisés — service de prix momentanément indisponible. Données possiblement périmées.</span>${BOUTON_THEME_VISIBLE?`<span onclick="toggleTheme()" style="cursor:pointer;font-size:var(--fs-corps-fort);padding:4px 6px" title="Thème clair/sombre">${(((D&&D.prefs&&D.prefs.theme)||localStorage.getItem("cvTheme")||"dark")==="light")?"🌙":"☀️"}</span>`:""}<button class="btn btn-d btn-sm" onclick="refreshPrices()" style="flex-shrink:0">Réessayer</button></div>`;
 }
@@ -5789,10 +5906,10 @@ h+=_patriCurveHtml();
 h+=`</div>`;
 }else if(oWidget==='immo'){
 const im=D.immobilier||{};const _biens=(im&&im.biens)||[];const eqT=_biens.reduce((s,b)=>s+(_e0(b.valeurEstimee)-_e0(b.capitalRestant)),0);/* v336 */
-h+=`<div class="fade">${_retourHtml("goHome()","Patrimoine")}<div style="display:flex;align-items:center;gap:8px;margin:6px 0 14px"><div style="width:4px;height:24px;border-radius:var(--r-petit);background:${PFAMC.immo}"></div><h2 style="font-size:var(--fs-titre);font-weight:700">🏠 Immobilier</h2><span style="font-size:var(--fs-petit);color:var(--mut)">${_biens.length} bien${_biens.length>1?'s':''}</span></div>`;
+h+=`<div class="fade">${_retourHtml("goHome()","Patrimoine")}<div style="display:flex;align-items:center;gap:8px;margin:6px 0 14px"><div style="width:4px;height:24px;border-radius:var(--r-petit);background:${PFAMC.immo}"></div><h2 style="font-size:var(--fs-titre);font-weight:700;display:flex;align-items:center;gap:8px">${_icoAn("maison",24)}Immobilier</h2><span style="font-size:var(--fs-petit);color:var(--mut)">${_biens.length} bien${_biens.length>1?'s':''}</span></div>`;
 h+=`<div class="card"><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="section">Patrimoine immo net</span><span class="mono" style="font-size:var(--fs-titre);font-weight:800">${_eur(eqT)}</span></div></div>`;
 if(!_biens.length)h+=`<div style="text-align:center;color:var(--mut);font-size:var(--fs-corps);padding:16px">Aucun bien.</div>`;
-_biens.forEach(b=>{const eq=(b.valeurEstimee||0)-(b.capitalRestant||0);const mens=b.mortgage?((b.mortgage.ptzMensualite||0)+(b.mortgage.mainMensualite||0)):0;const proj=b.mortgage?mortgageProjection(b.mortgage):null;h+=`<div onclick="bienFiche('${b.id}')" class="card card-tap" style="display:flex;justify-content:space-between;align-items:center;cursor:pointer"><div style="flex:1"><div style="font-size:var(--fs-corps-fort);font-weight:700">🏠 ${esc(b.nom||'Bien')}${b.exclureTotal?' <span style="font-size:var(--fs-legende);padding:1px 5px;border-radius:var(--r-petit);background:var(--mut-f);color:var(--dim);font-weight:600">hors total</span>':''}</div><div style="font-size:var(--fs-legende);color:var(--mut);margin-top:3px">${(b.capitalRestant||0)>0?"restant "+fmt_(b.capitalRestant)+"\u00a0€":"sans crédit"}${mens>0?" · "+fmt2_(mens)+"\u00a0€/mois":""}${proj?" · soldé "+String(proj.endDate.getMonth()+1).padStart(2,"0")+"/"+proj.endDate.getFullYear():""}</div></div><div class="mono" style="font-size:var(--fs-sous-titre);font-weight:700">${_eur(eq)}</div><div style="color:var(--mut);font-size:var(--fs-corps-fort);margin-left:6px">›</div></div>`;});
+_biens.forEach(b=>{const eq=(b.valeurEstimee||0)-(b.capitalRestant||0);const mens=b.mortgage?((b.mortgage.ptzMensualite||0)+(b.mortgage.mainMensualite||0)):0;const proj=b.mortgage?mortgageProjection(b.mortgage):null;h+=`<div onclick="bienFiche('${b.id}')" class="card card-tap" style="display:flex;justify-content:space-between;align-items:center;cursor:pointer"><div style="flex:1"><div style="font-size:var(--fs-corps-fort);font-weight:700;display:flex;align-items:center;gap:6px;flex-wrap:wrap">${_icoAn("maison",18)}${esc(b.nom||'Bien')}${b.exclureTotal?' <span style="font-size:var(--fs-legende);padding:1px 5px;border-radius:var(--r-petit);background:var(--mut-f);color:var(--dim);font-weight:600">hors total</span>':''}</div><div style="font-size:var(--fs-legende);color:var(--mut);margin-top:3px">${(b.capitalRestant||0)>0?"restant "+fmt_(b.capitalRestant)+"\u00a0€":"sans crédit"}${mens>0?" · "+fmt2_(mens)+"\u00a0€/mois":""}${proj?" · soldé "+String(proj.endDate.getMonth()+1).padStart(2,"0")+"/"+proj.endDate.getFullYear():""}</div></div><div class="mono" style="font-size:var(--fs-sous-titre);font-weight:700">${_eur(eq)}</div><div style="color:var(--mut);font-size:var(--fs-corps-fort);margin-left:6px">›</div></div>`;});
 h+=`<div class="add-btn" onclick="aBien()" style="margin-top:10px">+ Ajouter un bien</div></div>`;
 }else if(oWidget){
 const _fams=_families();const fam=_fams.find(f=>f.id===oWidget);const _allP=Object.entries(D.poches).filter(([n])=>_famOf(n)===oWidget);const _pcm={};_allP.forEach(([n])=>{_pcm[n]=_pocheColor(n);});const fc=_famColor(oWidget);const famName=fam?_famNom(fam):oWidget;
@@ -5820,7 +5937,7 @@ const _donutData=_comptes.map(w=>[w.name,Math.max(0,w.value)]).filter(x=>x[1]>0)
 h+=`<div class="card patri-repartition"><span class="titre-carte-an">Répartition</span><div class="rep-corps">${_donutEnveloppes(_donutData.map((a,i)=>({nom:a[0],v:a[1],col:_wcol[i]})),_donutTot,{nombre:_donutData.length,lib:"catégorie"+(_donutData.length>1?"s":""),titre:"Répartition"})}<div class="rep-legende">${_donutData.map((a,i)=>`<div class="rep-ligne"><span class="rep-carre" style="background:${_wcol[i]}"></span><span class="rep-nom">${esc(a[0])}</span><span class="rep-pct">${vg(_donutP[i],1)} %</span></div>`).join("")}</div></div></div>`;
 const _ligneActif=(w,hors)=>`<div class="carte-actif${hors?" hors-total":""} cv-rise" onclick="${w.oc}">${w.ico?`<span class="actif-ico ${w.ico}">${_icoAn(w.ico,22)}</span>`:_svgPiece(w.color,44)}<div class="actif-txt"><span class="actif-nom">${esc(w.name)}${w.aide?" "+_aideMot(w.aide):""}</span><span class="actif-sous"><span>${esc(w.count)}</span>${(!hors&&w.pl!=null&&Math.round(w.pl)!==0)?_pastilleVar(w.pl>=0,_signeEur(w.pl),false):""}</span></div><span class="actif-droite">${hors?`<span class="pilule-compte">Hors total</span>`:`<span class="actif-montant mono">${_eur(w.value)}</span>`}<span class="hub-chevron">${_icoAn("chevron",20)}</span></span></div>`;
 h+=`<div class="actifs-tete"><h2 class="titre-section-an">Mes actifs</h2><button type="button" class="organiser" onclick="gerer()">${_icoAn("curseurs",16)}Organiser</button></div><div class="actifs-liste">${_comptes.slice().sort((a,b)=>(b.value||0)-(a.value||0)).map(w=>_ligneActif(w,false)).join("")}`;
-if((D.prefs||{}).showBudget!==false){const _bud=computeBudget();h+=`<div class="carte-actif cv-rise" onclick="eBudget()">${_svgPiece("var(--d9)",44)}<div class="actif-txt"><span class="actif-nom">Budget</span><span class="actif-sous"><span>${_bud.sal>0?`Taux d'effort ${vg(_bud.tauxEffort,0)} %`:"Renseigne ton salaire"}</span></span></div>${_bud.sal>0?`<span class="actif-montant mono" style="color:${_bud.capacite>=0?"var(--txt)":"var(--baisse)"}">${_eur(_bud.capacite)}/mois</span>`:""}<span class="hub-chevron">${_icoAn("chevron",20)}</span></div>`;}
+if((D.prefs||{}).showBudget!==false){const _bud=computeBudget();h+=`<div class="carte-actif cv-rise" onclick="eBudget()">${_svgPiece("var(--d9)",44)}<div class="actif-txt"><span class="actif-nom">Budget</span><span class="actif-sous"><span>${_bud.sal>0?`Taux d'effort ${vg(_bud.tauxEffort,0)} %`:"Renseigne ton salaire"}</span></span></div><span class="actif-droite">${_bud.sal>0?`<span class="actif-montant mono" style="color:${_bud.capacite>=0?"var(--txt)":"var(--baisse)"}">${_eur(_bud.capacite)}/mois</span>`:""}<span class="hub-chevron">${_icoAn("chevron",20)}</span></span></div>`;}/* v339 : à droite comme les autres montants */
 h+=`</div>`;
 if(_horsT.length)h+=`<div class="suivi-a-part">Suivi à part</div><div class="actifs-liste">${_horsT.map(w=>_ligneActif(w,true)).join("")}</div>`;
 h+=`<button type="button" class="ajout-actif" onclick="_ajouterActif()">${_icoAn("plus",20)}Ajouter un actif</button></div>`;
@@ -6522,7 +6639,7 @@ window._pcTap=(e,k,cur,cible)=>{const r=e.currentTarget.getBoundingClientRect();
   setConv(cible,v);R();};
 // Prompt optionnel juste après un achat : conviction + thèse + objectif de vente.
 // v291 — séance 15 (maquette A8) : la fenêtre « Pourquoi cet achat ? » devient le carnet de conviction, plein écran.
-window.promptThesis=(poche,tk)=>{if(window._sansCarnet){window._sansCarnet=false;_convDemander(poche,tk);return;}/* v327 (Yanis) : pour une valeur indiquée à la main, on demande */window._resultatApres={poche,tk};_carnetOuvrir(tk,{poche,accueil:true});};/* v320 : après l'ajout, le carnet puis le résultat */
+window.promptThesis=(poche,tk)=>{if(window._sansCarnet){window._sansCarnet=false;_convDemander(poche,tk);return;}/* v327 (Yanis) : pour une valeur indiquée à la main, on demande */window._resultatApres={poche,tk};const _r=window._resultatApres;cm();window._resultatApres=_r;/* v339 : le formulaire d'ajout (déjà enregistré) se ferme avant le carnet ; son brouillon est effacé */_carnetOuvrir(tk,{poche,accueil:true});};/* v320 : après l'ajout, le carnet puis le résultat */
 window._carnetSession=false;
 // v327 (Yanis) — après une valeur indiquée à la main (fonds en euros, objet) : « Veux-tu inscrire ta conviction ? ».
 // Oui : le carnet. Pas maintenant : reproposée à la prochaine ouverture de l'app (jamais dans la même séance). Non : plus
@@ -6759,7 +6876,7 @@ function _palierBandeau(){
   const n=_paliersNouveaux();
   if(!n.length)return "";
   const t=n.length===1
-    ? `${esc(n[0].x.ticker)} a atteint ${vg(n[0].r.px,2)}\u00a0${esc(curSym(curOf(n[0].x)))}`
+    ? `${esc(_tkNom(n[0].x.ticker))} a atteint ${vg(n[0].r.px,2)}\u00a0${esc(curSym(curOf(n[0].x)))}`
     : `${n.length} paliers de vente atteints`;
   return `<div class="card" style="display:flex;align-items:center;gap:10px;padding:12px 14px;margin-bottom:10px;border-left:3px solid var(--avert)"><div onclick="_palierVoir()" style="flex:1;cursor:pointer"><div style="font-size:var(--fs-corps);font-weight:700">${t}</div><div style="font-size:var(--fs-legende);color:var(--mut);margin-top:2px">Voir ce que ton plan prévoyait ›</div></div><span onclick="_palierMasquer()" style="color:var(--mut);font-size:var(--fs-corps-fort);cursor:pointer;padding:0 2px">✕</span></div>`;
 }
@@ -6767,7 +6884,7 @@ function _palierBandeau(){
 function _palierPhrase(x,r){
   const o=_paliers(x.poche,x.ticker);const sym=curSym(curOf(x));
   const part=o&&o.unit==="qty"?`${vg(r.q,0)} ${_estCryptoTicker(x.ticker)?"unités":"titres"}`:`${vg(r.q,0)}\u00a0%`;
-  return `${esc(x.ticker)} a atteint ${vg(r.px,2)}\u00a0${esc(sym)} — ton plan prévoyait de vendre ${part}.`;
+  return `${esc(_tkNom(x.ticker))} a atteint ${vg(r.px,2)}\u00a0${esc(sym)} — ton plan prévoyait de vendre ${part}.`;
 }
 // base et qty appartiennent maintenant à la MÊME enveloppe : la comparaison a enfin un sens.
 function _palierPerime(x){
@@ -6801,6 +6918,8 @@ function _boussoleFlux(tk){const out=[];
   return out;}
 function _boussoleCompte(tk){return _boussoleFlux(tk).length;}
 // Nom lisible d'un ticker, qu'il soit détenu, suivi, ou ni l'un ni l'autre.
+// v339 (Yanis) — un code de bourse seul (TTE, MC, CW8) ne parle pas à un débutant : le nom, puis le code en plus petit
+function _nomEtCode(tk,poche,nom){const n=nom||_tkNom(tk,poche);if(!n||n===tk)return esc(tk);return `<span class="nc-nom">${esc(n)}</span> <span class="nc-code">${esc(tk)}</span>`;}
 function _tkNomComplet(tk,poche){const q=_tkPos(tk,poche);if(q&&q.titre)return _nomCourt(_nomActif(q.ticker,q.titre));return _tkNom(tk,poche);}/* v323 (Yanis) */
 function _tkNom(tk,poche){const q=_tkPos(tk,poche);if(q)return _nomAffiche(q,28);/* v283 : nom court avant toute troncature */const _c=n=>{const s=_nomCourt(_nomActif(tk,n));return s.length>28?s.slice(0,27)+"…":s;};
   const w=_tkWatch(tk);if(w&&w.name)return _c(w.name);
@@ -6971,7 +7090,7 @@ function _themesModeHtml(){
   // qu'une décision reste à prendre — elle ne la prend jamais à la place de l'utilisateur.
   const banniere=arbitrer.length?`<div onclick="_themeArbitrerModal()" class="card card-tap" style="background:var(--avert-f);border-color:var(--avert);display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px;padding:12px 14px"><div><div style="font-size:var(--fs-corps);font-weight:600;color:var(--txt)">${arbitrer.length} ligne${arbitrer.length>1?"s":""} vendue${arbitrer.length>1?"s":""}, encore dans un thème</div><div style="font-size:var(--fs-legende);color:var(--mut);margin-top:2px">Garder en historique, ou retirer ?</div></div><span style="color:var(--mut);font-size:var(--fs-corps-fort)">›</span></div>`:"";
   const carte=(t)=>{const st=_themeStats(t.id);
-    const apercu=st.tickers.slice(0,5).map(tk=>`<span class="pilule pilule-mini pilule-neutre pilule-fin">${esc(tk)}</span>`).join("");
+    const apercu=st.tickers.slice(0,5).map(tk=>`<span class="pilule pilule-mini pilule-neutre pilule-fin">${esc(_tkNom(tk))}</span>`).join("");
     const reste=st.tickers.length>5?`<span style="font-size:var(--fs-legende);color:var(--mut)">+${st.tickers.length-5}</span>`:"";
     return `<div onclick="openTheme('${escAttr(t.id)}')" class="card card-tap" style="margin-bottom:8px;padding:14px">`
       +`<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><span style="width:8px;height:8px;border-radius:var(--r-rond);background:${_themeCouleur(t)};flex-shrink:0"></span><div style="font-size:var(--fs-corps-fort);font-weight:700;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${t.icone?esc(t.icone)+" ":""}${esc(t.nom)}</div><span style="color:var(--mut);font-size:var(--fs-corps-fort)">›</span></div>`
@@ -7068,7 +7187,7 @@ window._themePicker=(mode,tk)=>{
   }};
 function _themeChipsHtml(){
   if(!_themeDraft.liens.length)return `<div style="font-size:var(--fs-petit);color:var(--mut);padding:6px 2px">Aucun titre pour l'instant — ajoute-en un ci-dessus (facultatif, tu pourras le faire plus tard).</div>`;
-  return `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">`+_themeDraft.liens.map(tk=>`<span class="pilule pilule-neutre pilule-fin"><b>${esc(tk)}</b><span onclick="_themeDraftRetirer('${escAttr(tk)}')" style="cursor:pointer;color:var(--mut);font-size:var(--fs-corps);padding:0 2px">✕</span></span>`).join("")+`</div>`;}
+  return `<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px">`+_themeDraft.liens.map(tk=>`<span class="pilule pilule-neutre pilule-fin"><b>${esc(_tkNom(tk))}</b><span onclick="_themeDraftRetirer('${escAttr(tk)}')" style="cursor:pointer;color:var(--mut);font-size:var(--fs-corps);padding:0 2px">✕</span></span>`).join("")+`</div>`;}
 window._themeDraftRetirer=(tk)=>{const i=_themeDraft.liens.indexOf(tk);if(i>=0)_themeDraft.liens.splice(i,1);const el=document.getElementById("thChips");if(el)el.innerHTML=_themeChipsHtml();};
 window._themeAjouterModal=(id)=>{const t=_theme(id);if(!t)return;
   sm(`<div style="display:flex;justify-content:space-between;margin-bottom:10px"><h3 style="font-size:var(--fs-sous-titre);font-weight:700">Rattacher à ${esc(t.nom)}</h3><button class="btn-x" onclick="cm()">✕</button></div>`+_themeRattacherHtml("th_"+id));
@@ -9377,12 +9496,12 @@ function _regrouperActus(L){const out=[];(L||[]).forEach(a=>{const g=out.find(z=
 function _carteActuC(a,duJour){const p=(ga().ap||[]).find(x=>String(x.ticker||"").toUpperCase()===a.tk);const pc=p?_dayLive(p):null;/* v310 : la variation DU JOUR, libellée ; v311 : seulement si elle date d'aujourd'hui */const j=new Date(a.t),auj=new Date();
   const _hh=Math.floor((Date.now()-a.t)/3600000);const quand=duJour?(_hh<1?"il y a moins d'une heure":"il y a "+_hh+"\u00a0h"):(j.toDateString()===auj.toDateString())?"aujourd'hui":_relTime(a.t);/* v310 : pas de « aujourd'hui » sous le titre « Aujourd'hui » */
   const au=a.autres||[];const lu=_actuLue(a)&&au.every(_actuLue);
-  return `<a class="carte-actu-c cv-rise${au.length?" empilee":""}" href="${escAttr(a.link||"#")}" target="_blank" rel="noopener" onclick="_marquerLu('${escAttr(a.link||"")}')"><div class="ca-ligne"><span class="ca-tk">${esc(a.tk)}</span>${(pc!=null&&isFinite(pc))?_pastilleVar(pc>=0,(pc>=0?"+":"−")+vg(Math.abs(pc),1)+" % aujourd'hui",false):""}<span class="ca-espace"></span>${lu?"":`<span class="ca-non-lu" aria-label="non lu"></span>`}<span class="ca-quand">${esc(quand)}</span></div><h3 class="titre-article ca-titre">${esc(a.title||"")}</h3>${a.publisher?`<span class="ca-source-c">${esc(a.publisher)}</span>`:""}${au.length?`<span class="ca-autres">+${au.length} article${au.length>1?"s":""} sur ce sujet · ${esc([...new Set(au.map(z=>z.publisher).filter(Boolean))].join(", "))}</span>`:""}</a>`;}/* v312 : plus de crayon, le carnet s'ouvre depuis la fiche */
+  return `<a class="carte-actu-c cv-rise${au.length?" empilee":""}" href="${escAttr(a.link||"#")}" target="_blank" rel="noopener" onclick="_marquerLu('${escAttr(a.link||"")}')"><div class="ca-ligne"><span class="ca-tk">${_nomEtCode(a.tk)}</span>${(pc!=null&&isFinite(pc))?_pastilleVar(pc>=0,(pc>=0?"+":"−")+vg(Math.abs(pc),1)+" % aujourd'hui",false):""}<span class="ca-espace"></span>${lu?"":`<span class="ca-non-lu" aria-label="non lu"></span>`}<span class="ca-quand">${esc(quand)}</span></div><h3 class="titre-article ca-titre">${esc(a.title||"")}</h3>${a.publisher?`<span class="ca-source-c">${esc(a.publisher)}</span>`:""}${au.length?`<span class="ca-autres">+${au.length} article${au.length>1?"s":""} sur ce sujet · ${esc([...new Set(au.map(z=>z.publisher).filter(Boolean))].join(", "))}</span>`:""}</a>`;}/* v312 : plus de crayon, le carnet s'ouvre depuis la fiche */
 function newsHtml(){if(newsData===null)return `<div class="card vide-an"><div class="vide-an-titre">Chargement…</div></div>`;
 if(!newsData.length)return ga().ap.length?`<div class="card vide-an"><div class="vide-an-titre">Aucune actu récente pour tes titres.</div></div>`:_videOnglet("Les actualités de tes titres arriveront ici.","Ajouter un titre","_ajouterTitre()");/* v316 */
 const _G=_regrouperActus(newsData);/* v286 : doublons regroupés */const cnt={},ordre=[];_G.forEach(a=>{if(!(a.tk in cnt)){cnt[a.tk]=0;ordre.push(a.tk);}cnt[a.tk]++;});
 const f=window._actuFiltre&&cnt[window._actuFiltre]?window._actuFiltre:null;
-const filtres=`<div class="filtres-actu" role="group" aria-label="Filtrer par position"><button type="button" class="filtre-actu${f?"":" actif"}" aria-pressed="${!f}" onclick="_filtreActu(null)">Tout<span class="filtre-n">${_G.length}</span></button>${ordre.map(tk=>`<button type="button" class="filtre-actu${f===tk?" actif":""}" aria-pressed="${f===tk}" onclick="_filtreActu('${escAttr(tk)}')">${esc(tk)}<span class="filtre-n">${cnt[tk]}</span></button>`).join("")}</div>`;
+const filtres=`<div class="filtres-actu" role="group" aria-label="Filtrer par position"><button type="button" class="filtre-actu${f?"":" actif"}" aria-pressed="${!f}" onclick="_filtreActu(null)">Tout<span class="filtre-n">${_G.length}</span></button>${ordre.map(tk=>`<button type="button" class="filtre-actu${f===tk?" actif":""}" aria-pressed="${f===tk}" onclick="_filtreActu('${escAttr(tk)}')">${_nomEtCode(tk)}<span class="filtre-n">${cnt[tk]}</span></button>`).join("")}</div>`;
 const L=_G.filter(a=>!f||a.tk===f);const auj=new Date();const G=[["Aujourd'hui",[]],["Cette semaine",[]],["Plus ancien",[]]];
 L.forEach(a=>{const d=new Date(a.t);if(d.toDateString()===auj.toDateString())G[0][1].push(a);else if(Date.now()-a.t<7*86400000)G[1][1].push(a);else G[2][1].push(a);});
 return filtres+G.filter(g=>g[1].length).map(g=>`<section class="actus-groupe"><h2 class="actus-jour">${g[0]}</h2>${g[1].map(a=>_carteActuC(a,g[0]==="Aujourd'hui")).join("")}</section>`).join("");}
@@ -9741,7 +9860,7 @@ window._convChoix=sens=>{const act=sens==="from"?(convFrom||"USD"):(convTo||"EUR
 window._convPrendre=(sens,c)=>{if(sens==="from")convFrom=c;else convTo=c;cm();R();};
 window._convChoixPru=()=>{const L=[];Object.entries(D.poches||{}).forEach(([n,pk])=>(pk.positions||[]).forEach(x=>{if(x&&!x.manual&&x.pru>0&&_pruCur(x)!=="EUR")L.push([n,x]);}));
   if(!L.length){toast("Aucune position avec un PRU en devise.");return;}
-  sm(`<h3 class="titre-feuille">PRU d'une position</h3><div class="liste-choix">${L.map(([n,x])=>`<button type="button" class="ligne-choix" data-pru-ticker="${escAttr(x.ticker)}" onclick="_convPrendrePru('${escAttr(n)}','${escAttr(x.ticker)}')"><span>${esc(x.ticker)} · ${esc(n)}</span><span class="mono">${_fmtCours(x.pru)}\u00a0${curSym(_pruCur(x))}</span></button>`).join("")}</div><button class="btn-x" onclick="cm()">✕</button>`);};
+  sm(`<h3 class="titre-feuille">PRU d'une position</h3><div class="liste-choix">${L.map(([n,x])=>`<button type="button" class="ligne-choix" data-pru-ticker="${escAttr(x.ticker)}" onclick="_convPrendrePru('${escAttr(n)}','${escAttr(x.ticker)}')"><span>${esc(_tkNom(x.ticker,n))} · ${esc(n)}</span><span class="mono">${_fmtCours(x.pru)}\u00a0${curSym(_pruCur(x))}</span></button>`).join("")}</div><button class="btn-x" onclick="cm()">✕</button>`);};
 window._convPrendrePru=(n,tk)=>{const x=((D.poches[n]||{}).positions||[]).find(y=>y.ticker===tk);if(!x)return;convAmt=x.pru;convFrom=_pruCur(x);convTo="EUR";cm();R();};
 window.openCmp=()=>{_navPush();cmpOpen=true;cmpList=[];R();scrollTo(0,0);};
 window.closeCmp=()=>{_navBack();};
@@ -9913,7 +10032,7 @@ var _demo=false,_demoAvant=null;/* var : lu par R() avant cette ligne */
 function _demoDonnees(){const t=Date.now(),J_=86400000;const P_=(titre,ticker,qty,pru,cours,o)=>Object.assign({titre,ticker,qty,pru,cours,currency:"EUR",pruCurrency:"EUR",dividendCurrency:"EUR",lastUpd:t},o||{});
   const M_=(titre,code,valeur,verse)=>P_(titre,code,1,verse,valeur,{manual:true,manualUpdated:t,codeAuto:true,noPerf:false});
   return {updatedAt:new Date().toLocaleDateString("fr-FR"),eurUsd:1.1,cash:9500,sales:[],divReceived:[],
-    immobilier:{valeurEstimee:60000,capitalRestant:0,biens:[{id:"bdemo",nom:"Studio loué (sa part)",valeurEstimee:60000,capitalRestant:0,type:"locatif",loyer:300,charges:[{id:"cdemo1",label:"Taxe foncière (sa part)",amount:600,period:"an",type:"depense"},{id:"cdemo2",label:"Charges de copropriété (sa part)",amount:360,period:"an",type:"depense"}]}]},
+    immobilier:{valeurEstimee:60000,capitalRestant:0,biens:[{id:"bdemo",nom:"Studio loué",valeurEstimee:60000,capitalRestant:0,type:"locatif",loyer:300,charges:[{id:"cdemo1",label:"Taxe foncière (sa part)",amount:600,period:"an",type:"depense"},{id:"cdemo2",label:"Charges de copropriété (sa part)",amount:360,period:"an",type:"depense"}]}]},
     poches:{PEA:{sante:"5,0",positions:[P_("Air Liquide","AI",10,160,172,{avSymbol:"AI.PA",sector:"Industrie"}),P_("TotalEnergies","TTE",25,52,56.4,{avSymbol:"TTE.PA",sector:"Énergie"}),P_("LVMH","MC",2,700,640,{avSymbol:"MC.PA",sector:"Services"}),P_("Amundi MSCI World UCITS ETF","CW8",4,480,597.5,{avSymbol:"CW8.PA",sector:"Fonds"})]},
       "Assurance vie":{sante:"5,0",positions:[M_("Fonds en euros","VDEMOFE",8000,7600),M_("Fonds actions monde","VDEMOFA",4000,3500)]},
       "Épargne salariale":{sante:"5,0",positions:[M_("PEE de son entreprise","VDEMOPEE",3200,2800)]},
@@ -9965,7 +10084,7 @@ async function _demoCours(){if(!_demo)return;const Dd=D;let c=null;try{c=JSON.pa
     if(_estCryptoPosition(x)&&x.ticker==="BTC"&&c.btc&&c.btc.px>0){x.cours=c.btc.px;x.lastUpd=c.t;if(c.btc.ch!=null){x.dayPct=c.btc.ch;x.dayPctAt=c.t;}}}));
   Dd.updatedAt=new Date(c.t).toLocaleDateString("fr-FR")+" "+new Date(c.t).toLocaleTimeString("fr-FR");rc(Dd);R();}
 function _demoBandeau(){let b=document.getElementById("demoBandeau");if(!_demo){if(b)b.remove();return;}if(b)return;b=document.createElement("div");b.id="demoBandeau";b.setAttribute("role","status");
-  b.innerHTML=`<span>Mode démo · exemple</span><button type="button" class="demo-creer" onclick="_demoQuitter('signup')">Créer mon compte</button>`;document.body.appendChild(b);}
+  b.innerHTML=`<span>Mode démo · exemple</span><button type="button" class="demo-creer" onclick="_demoQuitter('signup')">Créer mon compte</button>`;document.body.appendChild(b);_demoHauteur();}
 window._demoQuitter=(vers)=>{_demo=false;const av=_demoAvant;_demoAvant=null;D=av?av.D:D;try{if(D)rc(D);}catch(e){}_demoBandeau();cm();
   if(vers==="signup")requireAuth("signup",{force:true});else if(vers==="bienvenue"){window._accueilAvantCompte=true;showGuide(2);}};
 // En démo, tout ce qui ajoute ou modifie ouvre cette petite fenêtre (lecture seule).
@@ -10017,39 +10136,65 @@ _AIDES_MOTS.ptz=["PTZ","Prêt à taux zéro : un crédit aidé, sans intérêts.
 window._parcours=null;
 function _epNom(k){const e=_EP.find(z=>z[0]===k);return e?e[1]:k;}
 function _epEnv(k){const e=_EP.find(z=>z[0]===k);return e?e[4]:null;}
-function _parcoursCreer(L){D.prefs=D.prefs||{};D.prefs.pocheType=D.prefs.pocheType||{};D.prefs.pocheFamily=D.prefs.pocheFamily||{};
-  L.forEach(k=>{const e=_EP.find(z=>z[0]===k);if(!e||!e[4])return;if(!D.poches[e[4]])D.poches[e[4]]={sante:"7,0",positions:[]};D.prefs.pocheType[e[4]]=e[5];if(k==="objets")D.prefs.pocheFamily[e[4]]="nc";});rc(D);save();}
+function _parcoursCreer(L){D.prefs=D.prefs||{};D.prefs.pocheType=D.prefs.pocheType||{};D.prefs.pocheFamily=D.prefs.pocheFamily||{};const P_=window._parcours;
+  L.forEach(k=>{const e=_EP.find(z=>z[0]===k);if(!e||!e[4])return;if(!D.poches[e[4]]){D.poches[e[4]]={sante:"7,0",positions:[]};if(P_){P_.crees=P_.crees||[];if(!P_.crees.includes(e[4]))P_.crees.push(e[4]);}}D.prefs.pocheType[e[4]]=e[5];if(k==="objets")D.prefs.pocheFamily[e[4]]="nc";});rc(D);save();}
+// v339 (Yanis) — la configuration peut se faire en plusieurs fois : l'écran en cours, les choix et la saisie en cours sont
+// enregistrés avec les données ; au démarrage, l'app reprend là où on s'était arrêté.
+function _ppEtat(){const P_=window._parcours;if(!P_)return null;D.prefs=D.prefs||{};const pc=D.prefs.parcoursEnCours||(D.prefs.parcoursEnCours={});
+  pc.etapes=(P_.etapes||[]).slice();pc.coches=[...(P_.coches||[])];pc.crees=(P_.crees||[]).slice();return pc;}
+function _ppChamps(e){return [...e.querySelectorAll(".auth-corps input:not([type=file]),.auth-corps select,.auth-corps textarea")];}
+function _ppBrouillon(){const e=document.getElementById("parcoursEcran");const pc=_ppEtat();if(!e||!pc)return;
+  pc.brouillon={etape:e.dataset.etape,edition:(window._parcours||{}).edition||null,livrets:e.querySelectorAll(".ep-lv").length,champs:_ppChamps(e).map(i=>i.type==="checkbox"?(i.checked?"1":""):i.value)};
+  clearTimeout(_ppBrouillon.t);_ppBrouillon.t=setTimeout(_ppGarder,500);}
+// enregistre l'état des premiers pas SANS redessiner l'app (save() redessine, et le redessin réaffiche l'écran des premiers pas)
+function _ppGarder(){try{const s=JSON.stringify((D.prefs||{}).parcoursEnCours||null);if(s===_ppGarder.der)return;_ppGarder.der=s;saveLocal();if(currentUser){try{localStorage.setItem("pf-dirty-"+currentUser.id,"1");}catch(e){}pushToSupabase();}}catch(e){}}
+function _ppRemettre(e,k){const pc=D.prefs&&D.prefs.parcoursEnCours;const b=pc&&pc.brouillon;if(!b||b.etape!==k)return;
+  if(k==="livrets"){const z=e.querySelector(".ep-livrets");for(let n=e.querySelectorAll(".ep-lv").length;n<(b.livrets||1)&&z;n++)z.insertAdjacentHTML("beforeend",_epLivretLigne(true));}
+  _ppChamps(e).forEach((i,n)=>{const v=(b.champs||[])[n];if(v==null||v==="")return;if(i.type==="checkbox")i.checked=!!v;else i.value=v;});
+  if(typeof _epContratMaj==="function")_epContratMaj();}
+function _parcoursAuDemarrage(){if(window._parcoursAuto===false||(D.prefs&&D.prefs.parcoursFait))return;const pc=D.prefs&&D.prefs.parcoursEnCours;
+  if(pc&&pc.etape){setTimeout(()=>{try{if(document.getElementById("parcoursEcran"))return;window._parcours={etapes:(pc.etapes||[]).slice(),coches:new Set(pc.coches||[]),crees:(pc.crees||[]).slice(),edition:(pc.brouillon&&pc.brouillon.etape===pc.etape&&pc.brouillon.edition)||null};_parcoursEtape(pc.etape);}catch(e){}},350);return;}
+  if(_acctEmpty())setTimeout(()=>{try{_parcoursOuvrir();}catch(e){}},350);}
+// v339 — une enveloppe cochée puis passée sans rien dedans n'est pas gardée (seulement celles créées par les premiers pas)
+function _ppNettoyer(L){const P_=window._parcours;if(!P_||!P_.crees)return;let fait=false;
+  L.forEach(env=>{if(!env||!P_.crees.includes(env))return;const p=D.poches[env];if(p&&!(p.positions||[]).length){delete D.poches[env];if(D.prefs.pocheType)delete D.prefs.pocheType[env];if(D.prefs.pocheFamily)delete D.prefs.pocheFamily[env];fait=true;}P_.crees=P_.crees.filter(z=>z!==env);});
+  if(fait){rc(D);save();}}
+function _ppEnvsEtape(k){if(k==="av"||k==="salariale"){const b=k==="av"?"Assurance vie":"Épargne salariale";return [b];}const e=_epEnv(k);return e?[e]:[];}
 window._parcoursOuvrir=(choix)=>{if(Array.isArray(choix)){_parcoursCreer(choix);window._parcours={etapes:choix.slice(),coches:new Set(choix)};if(choix.length)_parcoursEtape(choix[0]);else _parcoursEtape("arrivee");return;}
   window._parcours={etapes:[],coches:new Set()};_parcoursEtape("epargne");};
 window._parcoursFermer=()=>{const e=document.getElementById("parcoursEcran");if(e)e.remove();window._parcours=null;};
-function _parcoursSuivant(k){const P_=window._parcours;if(!P_)return;const i=P_.etapes.indexOf(k);const n=P_.etapes[i+1];_parcoursEtape(n||"arrivee");}
-window._parcoursFin=()=>{D.prefs=D.prefs||{};D.prefs.parcoursFait=true;save();_parcoursFermer();cm();_nav=[];tab="home";oWidget=null;aSym=null;R();scrollTo(0,0);};
+function _parcoursSuivant(k){const P_=window._parcours;if(!P_)return;P_.edition=null;_ppNettoyer(_ppEnvsEtape(k));const i=P_.etapes.indexOf(k);const n=P_.etapes[i+1];_parcoursEtape(n||"arrivee");}
+window._parcoursFin=()=>{D.prefs=D.prefs||{};const P_=window._parcours;if(P_&&P_.crees)_ppNettoyer(P_.crees.slice());delete D.prefs.parcoursEnCours;D.prefs.parcoursFait=true;save();_parcoursFermer();cm();_nav=[];tab="home";oWidget=null;aSym=null;R();scrollTo(0,0);};
 function _epKicker(k){const P_=window._parcours||{etapes:[]};const N=1+P_.etapes.length;const i=k==="epargne"?1:2+P_.etapes.indexOf(k);
-  return `<span class="ep-kicker">${i} / ${N} · ${esc(k==="epargne"?"TON ÉPARGNE":_epNom(k).toUpperCase())}</span><div class="ep-points">${Array.from({length:N},(_,j)=>`<i class="${j<i?"on":""}"></i>`).join("")}</div>`;}
+  if(k==="epargne")return `<span class="ep-kicker">TON ÉPARGNE</span>`;/* v339 : plus de « 1 / 1 » */
+  return `<span class="ep-kicker">${i} / ${N} · ${esc(_epNom(k).toUpperCase())}</span><div class="ep-points">${Array.from({length:N},(_,j)=>`<i class="${j<i?"on":""}"></i>`).join("")}</div>`;}
 function _epBas(k,lib){return `<div class="ep-bas"><button type="button" class="btn btn-p ep-continuer" onclick="_parcoursContinuer('${k}')">${lib||"Continuer"}</button><button type="button" class="auth-lien" onclick="${k==="epargne"?"_parcoursFin()":`_parcoursSuivant('${k}')`}">Je le ferai plus tard</button></div>`;}
 function _epListe(env){const p=D.poches[env];if(!p||!p.positions.length)return "";return `<div class="card ep-liste">${p.positions.map(x=>`<div class="ep-ligne"><span>${esc(x.codeAuto?(x.titre||""):x.ticker+" · "+_nomCourt(x.titre||x.ticker))}</span><span class="mono">${_eur(x.valeur||0)}</span></div>`).join("")}</div>`;}
 window._parcoursEtape=(k)=>{let e=document.getElementById("parcoursEcran");if(!e){e=document.createElement("div");e.id="parcoursEcran";e.className="auth-ecran parcours-ecran";document.body.appendChild(e);}
+  const _meme=e.dataset.etape===k,_sc=e.scrollTop;/* v339 : même écran redessiné (case cochée) = même position */
   e.dataset.etape=k;e.classList.toggle("arrivee",k==="arrivee");const P_=window._parcours||(window._parcours={etapes:[],coches:new Set()});let c="";
-  if(k==="epargne"){const n=P_.coches.size;c=_epKicker(k)+`<h1 class="auth-titre">Qu'as-tu comme épargne&nbsp;?</h1><p class="auth-sous">Coche ce que tu as. Tu pourras en ajouter à tout moment.</p><div class="ep-cases">${_EP.map(z=>`<div class="ep-case${P_.coches.has(z[0])?" on":""}" role="checkbox" tabindex="0" aria-checked="${P_.coches.has(z[0])}" onclick="_epCocher('${z[0]}')">${_svgPiece(z[3],38)}<span class="ep-texte"><span class="ep-nom">${z[1]}</span>${z[0]==="pea"?" "+_aideMot("pea"):""}<small>${z[2]}</small></span><span class="ep-coche" aria-hidden="true"></span></div>`).join("")}</div>`+_epBas(k,n?`Continuer avec ${n} choix`:"Continuer");}
+  if(k==="epargne"){const n=P_.coches.size;c=_epKicker(k)+`<h1 class="auth-titre">Qu'as-tu comme épargne&nbsp;?</h1><p class="auth-sous">Coche ce que tu as. Tu pourras en ajouter à tout moment.</p><div class="ep-cases">${_EP.map(z=>`<div class="ep-case${P_.coches.has(z[0])?" on":""}" role="checkbox" tabindex="0" aria-label="${escAttr(z[1])}" aria-checked="${P_.coches.has(z[0])}" onclick="_epCocher('${z[0]}')">${_svgPiece(z[3],38)}<span class="ep-texte"><span class="ep-nom">${z[1]}${z[0]==="pea"?"\u00a0"+_aideMot("pea"):""}</span><small>${z[2]}</small></span><span class="ep-coche" aria-hidden="true"></span></div>`).join("")}</div>`+_epBas(k,n?`Continuer avec ${n} choix`:"Continuer");}
   else if(k==="livrets"){c=_epKicker(k)+`<h1 class="auth-titre">Combien as-tu sur tes livrets et comptes&nbsp;?</h1><p class="auth-sous">Un total suffit. Tu peux aussi les détailler un par un.</p><div class="ep-livrets">${_epLivretLigne()}</div><button type="button" class="nv-plus lien-bascule" onclick="_epLivretPlus()">+ Un autre livret ou compte</button>`+_epBas(k);}
   else if(k==="pea"||k==="cto"||k==="crypto"){const env=_epEnv(k);const t=k==="crypto"?"Quelles cryptos as-tu&nbsp;?":`Quels titres as-tu dans ton ${k==="pea"?"PEA":"compte-titres"}&nbsp;?`;
     c=_epKicker(k)+`<h1 class="auth-titre">${t}</h1><p class="auth-sous">Un par un. Tu pourras en ajouter d'autres ensuite.</p>${_epListe(env)}<button type="button" class="btn btn-s ep-ajout" onclick="aPos('${escAttr(env)}')">Ajouter un titre</button><button type="button" class="lien-bascule" onclick="openImport('${escAttr(env)}')"><u>Importer depuis mon courtier</u></button>`+_epBas(k);}
-  else if(k==="av"||k==="salariale"){const quoi=k==="av"?"ton assurance vie":"ton épargne salariale";c=_epKicker(k)+`<h1 class="auth-titre">Combien vaut ${quoi} aujourd'hui&nbsp;?</h1><p class="auth-sous">Le montant est sur ton dernier relevé ou dans l'application de ton assureur. Un montant suffit.</p>${_epContrats(k)}<div class="champs-outil">${_champTexte("avNom","Nom du contrat (facultatif)","",k==="av"?"Linxea Spirit, Ma retraite…":"PEE de mon entreprise…")}${_champOutil("avValeur",'Valeur <span class="etoile-oblig">*</span>',"","€","")}${_champOutil("avVerse","Versé au total (facultatif)","","€","")}${_champDateOuv("avOuv")}</div><p class="auth-aide">Ce que tu as mis dessus depuis l'ouverture : il sert à calculer ton gain. La date d'ouverture fixe le seuil des ${k==="av"?"8":"5"} ans pour l'impôt.</p><button type="button" class="btn btn-s ep-ajout" onclick="_epContratAutre('${k}')">+ Un autre contrat</button><button type="button" class="lien-bascule" onclick="_epDetailler('${k}')"><u>Détailler mes fonds (facultatif)</u></button>`/* v329 (Yanis) : chaque contrat est une enveloppe */+_epBas(k);}
-  else if(k==="immo"){const B=(D.immobilier&&D.immobilier.biens)||[];c=_epKicker(k)+`<h1 class="auth-titre">Ton bien immobilier</h1><p class="auth-sous">Une estimation suffit. Tu pourras ajouter le crédit et le loyer plus tard.</p>${B.length?`<div class="card ep-liste">${B.map(b=>`<div class="ep-ligne"><span>${esc(b.nom||"Bien")}</span><span class="mono">${_eur(b.valeurEstimee||0)}</span></div>`).join("")}</div>`:""}<button type="button" class="btn btn-s ep-ajout" onclick="aBien()">${B.length?"Ajouter un autre bien":"Ajouter mon bien"}</button>`+_epBas(k);}
-  else if(k==="objets"){c=_epKicker(k)+`<h1 class="auth-titre">Tes objets de valeur</h1><p class="auth-sous">Montre, voiture, œuvre d'art… Une estimation suffit.</p>${_epListe(_ENV_OBJETS)}<button type="button" class="btn btn-s ep-ajout" onclick="_ajObjet()">Ajouter un objet</button>`+_epBas(k);}
-  else{const d=ga();const tot=(d.tN!=null?d.tN:d.tF)||0;const L=[];const lv=(D.prefs&&D.prefs.livrets)||[];if(D.cash>0)L.push(`Livrets et comptes · ${_eur(D.cash)}`);
-    Object.entries(D.poches).forEach(([n,p])=>{if(!p.positions.length)return;const nb_=p.positions.length,man=p.positions.every(z=>z.manual);L.push(`${esc(n)}${man?"":` · ${nb_} ligne${nb_>1?"s":""}`} · ${_eur(p.valeur||0)}`);});
-    ((D.immobilier&&D.immobilier.biens)||[]).forEach(b=>L.push(`${esc(b.nom||"Bien")} · ${_eur((b.valeurEstimee||0)-(b.capitalRestant||0))}`));
-    c=`<div class="ep-arrivee"><div class="cv-float ep-p1">${_svgPiece("var(--dessin-emeraude)",84,"var(--dessin-emeraude-moyen)","var(--dessin-menthe)")}</div><div class="cv-float2 ep-p2">${_svgPiece("var(--dessin-bleu)",56,"var(--dessin-bleu-fonce)","var(--dessin-bleu-pale)")}</div><span class="ep-kicker clair">C'EST PRÊT</span><h1 class="auth-titre">Ton patrimoine</h1><span class="mono ep-total">${_eur(tot)}</span><div class="ep-recap">${L.map(z=>`<span>${z}</span>`).join("")}</div><p class="ep-note">Tu pourras ajouter le reste à tout moment avec « Ajouter un actif ».</p><button type="button" class="acc-suivant" onclick="_parcoursFin()">Voir mon patrimoine</button></div>`;}
-  e.innerHTML=`<div class="auth-corps">${c}</div>`;try{_espacesChiffres(e);_espacesFines(e);}catch(_){}e.scrollTop=0;};
+  else if(k==="av"||k==="salariale"){const quoi=k==="av"?"ton assurance vie":"ton épargne salariale";const ed=P_.edition&&D.poches[P_.edition]?P_.edition:null;if(!ed)P_.edition=null;
+    c=_epKicker(k)+`<h1 class="auth-titre">Combien vaut ${quoi} aujourd'hui&nbsp;?</h1><p class="auth-sous">Le montant est sur ton dernier relevé ou dans l'application ${k==="av"?"de ton assureur":"de ton épargne salariale"}. Un montant suffit.</p>${_epContrats(k,ed)}${ed?`<p class="auth-aide ep-edition">Tu modifies « ${esc(ed)} ».</p>`:""}<div class="champs-outil">${_champTexte("avNom","Nom du contrat (facultatif)","",k==="av"?"Linxea Spirit, Ma retraite…":"PEE de mon entreprise…")}${_champOutil("avValeur",'Valeur <span class="etoile-oblig">*</span>',"","€","")}<div class="champ-outil"><label class="champ-outil-lib" for="avMode">Tu connais aussi (facultatif)</label><span class="champ-outil-ligne"><select id="avMode" class="champ-outil-input" onchange="_epContratMaj()"><option value="gain">ton gain, en euros</option><option value="pct">ton gain, en %</option><option value="verse">le total versé</option></select></span></div>${_champOutil("avCompl",'<span id="avComplLib">Gain (facultatif)</span>',"","€","")}${_champDateOuv("avOuv")}</div><p class="auth-aide" id="avAide">L'application de ton assureur affiche souvent ton gain (en euros ou en %) : il suffit. La date d'ouverture fixe le seuil des ${k==="av"?"8":"5"} ans pour l'impôt.</p><button type="button" class="btn btn-s ep-ajout" onclick="_epContratAutre('${k}')">${ed?"Enregistrer les modifications":"+ Un autre contrat"}</button><button type="button" class="lien-bascule ep-annuler"${ed?"":" hidden"} onclick="_epContratAnnuler('${k}')"><u>${ed?"Annuler la modification":"Annuler ce contrat"}</u></button><button type="button" class="lien-bascule" onclick="_epDetailler('${k}')"><u>Détailler mes fonds (facultatif)</u></button>`/* v329 (Yanis) : chaque contrat est une enveloppe ; v339 : gain en € ou en %, annuler, modifier, supprimer */+_epBas(k);}
+  else if(k==="immo"){const B=(D.immobilier&&D.immobilier.biens)||[];c=_epKicker(k)+`<h1 class="auth-titre">Ton bien immobilier</h1><p class="auth-sous">Une estimation suffit. Tu peux aussi tout détailler dès maintenant (crédit, mensualité, loyer), ou plus tard.</p>${B.length?`<div class="card ep-liste">${B.map(b=>`<div class="ep-ligne"><span>${esc(b.nom||"Bien")}</span><span class="mono">${_eur(b.valeurEstimee||0)}</span></div>`).join("")}</div>`:""}<button type="button" class="btn btn-s ep-ajout" onclick="aBien()">${B.length?"Ajouter un autre bien":"Ajouter mon bien"}</button>`+_epBas(k);}
+  else if(k==="objets"){c=_epKicker(k)+`<h1 class="auth-titre">Tes objets de valeur</h1><p class="auth-sous">Montre, voiture, œuvre d'art… Une estimation suffit. Tu peux aussi tout détailler dès maintenant, ou plus tard.</p>${_epListe(_ENV_OBJETS)}<button type="button" class="btn btn-s ep-ajout" onclick="_ajObjet()">Ajouter un objet</button>`+_epBas(k);}
+  else{const d=ga();const tot=(d.tN!=null?d.tN:d.tF)||0;const L=[];const lv=(D.prefs&&D.prefs.livrets)||[];const _pp=(t,oc)=>`<button type="button" class="ep-pastille" onclick="_parcoursFin();${oc}">${t}</button>`;/* v339 : chaque pastille ouvre ce qu'elle résume */if(D.cash>0)L.push(_pp(`Livrets et comptes · ${_eur(D.cash)}`,"_ajLivret()"));
+    Object.entries(D.poches).forEach(([n,p])=>{if(!p.positions.length)return;const nb_=p.positions.length,man=p.positions.every(z=>z.manual);L.push(_pp(`${esc(n)}${man?"":` · ${nb_} ligne${nb_>1?"s":""}`} · ${_eur(p.valeur||0)}`,`oP('${escAttr(n)}')`));});
+    ((D.immobilier&&D.immobilier.biens)||[]).forEach(b=>L.push(_pp(`${esc(b.nom||"Bien")} · ${_eur((b.valeurEstimee||0)-(b.capitalRestant||0))}`,`eImmo('${escAttr(b.id||"")}')`)));
+    c=`<div class="ep-arrivee"><div class="cv-float ep-p1">${_svgPiece("var(--dessin-emeraude)",84,"var(--dessin-emeraude-moyen)","var(--dessin-menthe)")}</div><div class="cv-float2 ep-p2">${_svgPiece("var(--dessin-bleu)",56,"var(--dessin-bleu-fonce)","var(--dessin-bleu-pale)")}</div><span class="ep-kicker clair">C'EST PRÊT</span><h1 class="auth-titre">Ton patrimoine</h1><span class="mono ep-total">${_eur(tot)}</span><div class="ep-recap">${L.join("")}</div><p class="ep-note">Tu pourras ajouter le reste à tout moment avec « Ajouter un actif ».</p><button type="button" class="acc-suivant" onclick="_parcoursFin()">Voir mon patrimoine</button></div>`;}
+  e.innerHTML=`<div class="auth-corps">${c}</div>`;try{_espacesChiffres(e);_espacesFines(e);}catch(_){}try{_pilePlacer();_decoLibre(e);}catch(_){}e.scrollTop=_meme?_sc:0;
+  try{_ppRemettre(e,k);const pc=_ppEtat();if(pc){if(!pc.brouillon||pc.brouillon.etape!==k)pc.brouillon=null;pc.etape=k;_ppGarder();}if(!e._ppSuivi){e._ppSuivi=1;e.addEventListener("input",()=>{try{_ppBrouillon();if(typeof _epContratMaj==="function")_epContratMaj();}catch(_){}});e.addEventListener("change",()=>{try{_ppBrouillon();}catch(_){}});}}catch(_){}};
 window._epCocher=(k)=>{const P_=window._parcours;if(!P_)return;P_.coches.has(k)?P_.coches.delete(k):P_.coches.add(k);_parcoursEtape("epargne");};
-function _epLivretLigne(){return `<div class="ep-lv"><div class="champ-outil"><label class="champ-outil-lib">Nom (facultatif)</label><span class="champ-outil-ligne"><input class="champ-outil-input lv-nom" placeholder="Livret A" autocomplete="off"></span></div><div class="champ-outil"><label class="champ-outil-lib">Montant</label><span class="champ-outil-ligne"><input class="champ-outil-input lv-montant" inputmode="decimal"><span class="champ-outil-unite">€</span></span></div></div>`;}
-window._epLivretPlus=()=>{const z=document.querySelector("#parcoursEcran .ep-livrets");if(z)z.insertAdjacentHTML("beforeend",_epLivretLigne());};
+function _epLivretLigne(retirer){return `<div class="ep-lv">${retirer?`<button type="button" class="lien-detail ep-lv-retirer" aria-label="Retirer ce livret" onclick="this.closest('.ep-lv').remove();try{_ppBrouillon();}catch(e){}">Retirer</button>`:""}<div class="champ-outil"><label class="champ-outil-lib">Nom (facultatif)</label><span class="champ-outil-ligne"><input class="champ-outil-input lv-nom" placeholder="Livret A, LDDS, compte courant…" autocomplete="off"></span></div><div class="champ-outil"><label class="champ-outil-lib">Montant</label><span class="champ-outil-ligne"><input class="champ-outil-input lv-montant" inputmode="decimal"><span class="champ-outil-unite">€</span></span></div></div>`;}
+window._epLivretPlus=()=>{const z=document.querySelector("#parcoursEcran .ep-livrets");if(z)z.insertAdjacentHTML("beforeend",_epLivretLigne(true));};
 window._parcoursContinuer=(k)=>{const P_=window._parcours;if(!P_)return;const e=document.getElementById("parcoursEcran");
   if(k==="epargne"){const L=_EP.map(z=>z[0]).filter(z=>P_.coches.has(z));if(!L.length)return _parcoursFin();_parcoursCreer(L);P_.etapes=L;_parcoursEtape(L[0]);return;}
   if(k==="livrets"){const R_=[...e.querySelectorAll(".ep-lv")].map(l=>({nom:((l.querySelector(".lv-nom")||{}).value||"").trim(),m:pn((l.querySelector(".lv-montant")||{}).value)})).filter(z=>z.m>0);
     if(R_.length){const Lv=_livretsFixer();R_.forEach(z=>Lv.push({id:"l"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),nom:z.nom||"Compte",montant:z.m}));D.cash=Lv.reduce((s,z)=>s+(Number(z.montant)||0),0);rc(D);save();}}
-  if(k==="av"||k==="salariale")_epContratEnregistrer(k);/* v329 */
+  if(k==="av"||k==="salariale"){if(_epContratEnregistrer(k)===false)return;}/* v329 ; v339 : une saisie contradictoire arrête ici */
   _parcoursSuivant(k);};
 // v329 (Yanis) — assurance vie et épargne salariale : « Nom du contrat » nomme L'ENVELOPPE. Chaque contrat est une enveloppe
 // séparée, avec sa date d'ouverture (prefs.fiscCfg[enveloppe].date), donc son seuil des 8 ans (5 ans) et sa fiscalité.
@@ -10063,14 +10208,40 @@ function _epContratEnveloppe(k,saisi){const base=k==="av"?"Assurance vie":"Épar
   if(g&&!(g.positions||[]).length&&env!==base&&D.prefs.pocheType[base]===type){delete D.poches[base];delete D.prefs.pocheType[base];}
   if(!D.poches[env])D.poches[env]={sante:"7,0",positions:[]};D.prefs.pocheType[env]=type;
   const ouv=(document.getElementById("avOuv")||{}).value;if(ouv){D.prefs.fiscCfg=D.prefs.fiscCfg||{};D.prefs.fiscCfg[env]=Object.assign({},D.prefs.fiscCfg[env]||{},{date:ouv});}return env;}
-function _epContratEnregistrer(k){const v=pn((document.getElementById("avValeur")||{}).value);if(!(v>0))return null;
-  const env=_epContratEnveloppe(k,((document.getElementById("avNom")||{}).value||"").trim());const vs=pn((document.getElementById("avVerse")||{}).value);
-  const pos={titre:"Valeur du contrat",ticker:("V"+Date.now().toString(36)+Math.random().toString(36).slice(2,4)).toUpperCase(),qty:1,pru:vs>0?vs:v,cours:v,currency:"EUR",pruCurrency:"EUR",manual:true,manualUpdated:Date.now(),codeAuto:true};if(!(vs>0))pos.pruInconnu=true;
-  D.poches[env].positions.push(pos);rc(D);save();return env;}
-window._epContratAutre=(k)=>{if(!_epContratEnregistrer(k)){_posErrAfficher([["avValeur","Indique la valeur de ce contrat."]]);return;}_parcoursEtape(k);};
-window._epDetailler=(k)=>{let env=_epContratEnregistrer(k);if(!env){env=_epContratEnveloppe(k,((document.getElementById("avNom")||{}).value||"").trim());rc(D);save();}aPos(env,{manuel:true});};
-function _epContrats(k){const type=k==="av"?"av":"pee";const L=Object.keys(D.poches||{}).filter(n=>((D.prefs&&D.prefs.pocheType)||{})[n]===type&&(D.poches[n].positions||[]).length);if(!L.length)return "";
-  return `<div class="card ep-liste">${L.map(n=>`<div class="ep-ligne"><span>${esc(n)}</span><span class="mono">${_eur((D.poches[n].positions||[]).reduce((s,x)=>s+(x.valeur||0),0))}</span></div>`).join("")}</div>`;}
+// v339 — lecture du formulaire : valeur, et au choix le gain (€ ou %) ou le total versé ; le versé s'en déduit (valeur − gain)
+function _epContratLire(){const g=id=>document.getElementById(id);const v=pn((g("avValeur")||{}).value);const mode=(g("avMode")||{}).value||"gain";const brut=String((g("avCompl")||{}).value||"").trim();const c=brut?pn(brut.replace("%","")):NaN;
+  let verse=null,err="";if(brut&&!isFinite(c))err="Ce montant n'est pas un nombre.";else if(brut){if(mode==="gain")verse=v-c;else if(mode==="pct"){if(c<=-100)err="Un gain en % ne peut pas être de −100 % ou moins.";else verse=v/(1+c/100);}else verse=c;
+    if(!err&&v>0&&!(verse>0))err=mode==="verse"?"Le total versé doit être supérieur à 0.":"Avec ce gain, le total versé serait nul ou négatif : vérifie le gain.";}
+  return {v,verse:verse!=null&&verse>0?Math.round(verse*100)/100:null,err,nom:String((g("avNom")||{}).value||"").trim(),ouv:(g("avOuv")||{}).value||""};}
+function _epContratValeurs(env){const p=D.poches[env];const P=(p&&p.positions)||[];const v=P.reduce((s,x)=>s+(Number(x.qty)||0)*(Number(x.cours)||0),0);const seul=P.length===1&&P[0].codeAuto;
+  return {v,verse:seul&&!P[0].pruInconnu?(Number(P[0].qty)||0)*(Number(P[0].pru)||0):null,seul,ouv:(((D.prefs||{}).fiscCfg||{})[env]||{}).date||""};}
+function _epContratEnregistrer(k){const L=_epContratLire();if(!(L.v>0))return null;if(L.err){_posErrAfficher([["avCompl",L.err]]);return false;}
+  const P_=window._parcours||{};const sig=[k,L.nom,L.v,L.verse,L.ouv].join("|");
+  if(P_.edition&&D.poches[P_.edition]){const env=P_.edition,p=D.poches[env],cv=_epContratValeurs(env);/* modification : jamais un nouveau contrat */
+    if(cv.seul){const x=p.positions[0];x.cours=L.v;x.qty=1;x.pru=L.verse>0?L.verse:L.v;if(L.verse>0)delete x.pruInconnu;else x.pruInconnu=true;x.manualUpdated=Date.now();}
+    if(L.ouv){D.prefs.fiscCfg=D.prefs.fiscCfg||{};D.prefs.fiscCfg[env]=Object.assign({},D.prefs.fiscCfg[env]||{},{date:L.ouv});}
+    P_.edition=null;P_.dernier={sig,env};rc(D);save();return env;}
+  if(P_.dernier&&P_.dernier.sig===sig&&D.poches[P_.dernier.env]&&(D.poches[P_.dernier.env].positions||[]).length)return P_.dernier.env;/* le même contrat deux fois de suite : jamais de doublon */
+  const env=_epContratEnveloppe(k,L.nom);
+  const pos={titre:"Valeur du contrat",ticker:("V"+Date.now().toString(36)+Math.random().toString(36).slice(2,4)).toUpperCase(),qty:1,pru:L.verse>0?L.verse:L.v,cours:L.v,currency:"EUR",pruCurrency:"EUR",manual:true,manualUpdated:Date.now(),codeAuto:true};if(!(L.verse>0))pos.pruInconnu=true;
+  D.poches[env].positions.push(pos);if(window._parcours)window._parcours.dernier={sig,env};rc(D);save();return env;}
+window._epContratAutre=(k)=>{const r=_epContratEnregistrer(k);if(r===false)return;if(!r){_posErrAfficher([["avValeur","Indique la valeur de ce contrat."]]);return;}const pc=_ppEtat();if(pc)pc.brouillon=null;_parcoursEtape(k);};
+window._epDetailler=(k)=>{const r=_epContratEnregistrer(k);if(r===false)return;const P_=window._parcours||{};let env=r||(P_.dernier&&D.poches[P_.dernier.env]?P_.dernier.env:null);
+  if(!env){env=_epContratEnveloppe(k,((document.getElementById("avNom")||{}).value||"").trim());rc(D);save();}const pc=_ppEtat();if(pc)pc.brouillon=null;_parcoursEtape(k);aPos(env,{manuel:true});};
+// v339 — annuler un contrat commencé (rien n'est enregistré), modifier ou supprimer un contrat déjà saisi
+window._epContratAnnuler=(k)=>{const P_=window._parcours;if(P_)P_.edition=null;const pc=_ppEtat();if(pc)pc.brouillon=null;_parcoursEtape(k);};
+window._epContratModifier=(k,env)=>{const P_=window._parcours;if(!P_||!D.poches[env])return;P_.edition=env;const pc=_ppEtat();if(pc)pc.brouillon=null;_parcoursEtape(k);
+  const cv=_epContratValeurs(env),g=id=>document.getElementById(id);if(g("avNom")){g("avNom").value=env;g("avNom").disabled=true;}if(g("avValeur")){g("avValeur").value=vg(cv.v,cv.v%1?2:0);if(!cv.seul)g("avValeur").disabled=true;}
+  if(cv.verse>0&&g("avMode")&&g("avCompl")){g("avMode").value="verse";g("avCompl").value=vg(cv.verse,cv.verse%1?2:0);}if(cv.ouv&&g("avOuv"))g("avOuv").value=cv.ouv;
+  if(!cv.seul){const a=g("avAide");if(a)a.textContent="Ce contrat est détaillé fonds par fonds : sa valeur se modifie dans l'enveloppe, fonds par fonds.";}_epContratMaj();};
+window._epContratSupprimer=(k,env,b)=>{if(!D.poches[env])return;if(!b||b.dataset.conf!=="1"){if(b){b.dataset.conf="1";b.textContent="Confirmer la suppression";b.setAttribute("aria-label","Confirmer la suppression de "+env);}return;}
+  delete D.poches[env];if(D.prefs.pocheType)delete D.prefs.pocheType[env];if(D.prefs.fiscCfg)delete D.prefs.fiscCfg[env];const P_=window._parcours;if(P_){if(P_.edition===env)P_.edition=null;if(P_.dernier&&P_.dernier.env===env)P_.dernier=null;}rc(D);save();_parcoursEtape(k);};
+// libellé et unité du 2e montant ; « Annuler ce contrat » seulement quand quelque chose est commencé
+function _epContratMaj(){const g=id=>document.getElementById(id);const m=g("avMode");if(!m)return;const mode=m.value;const lib=g("avComplLib");if(lib)lib.textContent=mode==="verse"?"Total versé (facultatif)":"Gain (facultatif)";
+  const u=g("avCompl")&&g("avCompl").parentElement.querySelector(".champ-outil-unite");if(u)u.textContent=mode==="pct"?"%":"€";
+  const a=document.querySelector("#parcoursEcran .ep-annuler");if(a){const P_=window._parcours||{};const ecrit=["avNom","avValeur","avCompl","avOuv"].some(id=>g(id)&&!g(id).disabled&&String(g(id).value||"").trim());a.hidden=!(ecrit||P_.edition);}}
+function _epContrats(k,ed){const type=k==="av"?"av":"pee";const L=Object.keys(D.poches||{}).filter(n=>((D.prefs&&D.prefs.pocheType)||{})[n]===type&&(D.poches[n].positions||[]).length);if(!L.length)return "";
+  return `<div class="card ep-liste ep-contrats">${L.map(n=>`<div class="ep-ligne${n===ed?" ep-ligne-ed":""}"><span class="ep-ligne-nom">${esc(n)}</span><span class="mono">${_eur(_epContratValeurs(n).v)}</span><span class="ep-ligne-actions"><button type="button" class="lien-detail" aria-label="Modifier ${escAttr(n)}" onclick="_epContratModifier('${k}','${escAttr(n)}')">Modifier</button><button type="button" class="lien-detail ep-sup" aria-label="Supprimer ${escAttr(n)}" onclick="_epContratSupprimer('${k}','${escAttr(n)}',this)">Supprimer</button></span></div>`).join("")}</div>`;}
 function _parcoursRafraichir(){const e=document.getElementById("parcoursEcran");if(!e)return;const k=e.dataset.etape;if(["pea","cto","crypto","immo","objets"].includes(k))_parcoursEtape(k);}
 // v320 — résultat après l'ajout d'un titre : la ligne et son carnet ; « Ajouter un autre titre dans ce PEA ».
 window._resultatApres=null;
@@ -10102,6 +10273,11 @@ window.setAEnv=v=>{aEnvSel=v;R()};
 window.refreshPrices=refreshPrices;
 // v319 — en démo, les gestes qui ajoutent ou modifient ouvrent « Ajouter tes placements ? » (posé ici : toutes les fonctions existent)
 ["aPos","ePos","eCash","aBien","eImmo","aEnv","_ajouterActif","_ajouterTitre","_ajLivret","_livretForm","_ajContrat","_ajObjet","sellPos","reinforce","addRealizedPnl","openImport","_carnetOuvrir","openThese","openNotes","openPlan","openAchat","gerer","_envReglages","editTargets","eSettings"].forEach(n=>{const f=window[n];if(typeof f!=="function"||f.__demo)return;const g=function(){if(_demo)return _demoInviter();return f.apply(this,arguments);};g.__demo=true;g.toString=function(){return f.toString();};window[n]=g;});
+// v339 (Yanis) — un seul envoi à la fois : un double clic n'envoie qu'une demande (Supabase refusait la 2ᵉ, code 429, et son
+// message « Trop de demandes » restait affiché sur l'écran du code). Les boutons de l'écran sont bloqués pendant l'envoi.
+["doSignUp","doSignIn","doForgotPassword","doResetPassword","_codeVerifier","_codeRenvoyer"].forEach(n=>{const f=window[n];if(typeof f!=="function"||f.__unique)return;let en=false;
+  const g=async function(){if(en)return;en=true;const B=[...document.querySelectorAll("#authEcran button")].filter(b=>!b.disabled);B.forEach(b=>{b.disabled=true;b.setAttribute("aria-busy","true");});
+    try{return await f.apply(this,arguments);}finally{en=false;B.forEach(b=>{b.disabled=false;b.removeAttribute("aria-busy");});}};g.__unique=true;g.toString=function(){return f.toString();};window[n]=g;});
 
 init();
 setTimeout(checkForUpdate, 4000);
