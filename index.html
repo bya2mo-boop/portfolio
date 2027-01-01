@@ -351,7 +351,7 @@ addEventListener("load",()=>{[150,600,1500,3000].forEach(t=>setTimeout(()=>{_zon
 :root{
 /* v344 — mise en scène : valeurs posées élément par élément (style="--i:2"), ici leur valeur par défaut.
    --i rang dans une suite, --d retard, --x place sur une ligne, --dx / --dy écart d'une pièce. */
---i:0;--d:0s;--x:50%;--dx:0px;--dy:0px;
+--i:0;--d:0s;--x:50%;--dx:0px;--dy:0px;--ecart:0;
 /* v348 F17 : marge intérieure du guide d'accueil, 24 px dès 320 px, 8 px au zoom 300 % (107 px) : les mots y tiennent */
 --accueil-marge:clamp(8px,calc((100vw - 107px) * .075 + 8px),24px);
 /* v348 F10 : --filet-l, côté du cercle de « C'est prêt » ; _arriveeAjuster le réduit (px) quand le titre et le total ne tiennent pas */
@@ -640,6 +640,7 @@ html.anim-pause .demo-etoile{animation-play-state:paused;}
 .segment::-webkit-scrollbar,.onglets-pilules::-webkit-scrollbar{display:none;}
 .segment.rond{display:inline-flex;max-width:100%;}
 .segment>*{flex:1 0 auto;min-height:40px;padding:0 12px;border:0;border-radius:var(--r-pilule);background:transparent;color:var(--dim);font-family:var(--police-texte);font-size:var(--fs-onglet);font-weight:500;white-space:nowrap;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;-webkit-appearance:none;appearance:none;-webkit-tap-highlight-color:transparent;}
+.segment>span[role=button]{display:inline-flex;}/* v354 : la règle générale « span à rôle de bouton » (v341) collait le mot en haut de la pilule */
 .segment>.actif{background:var(--onglet-actif-f);color:var(--onglet-actif-t);font-weight:600;}
 .segment.clair{border-radius:var(--r-grand);}
 .segment.clair>*{border-radius:var(--r-12);}
@@ -1036,7 +1037,7 @@ button.tuile-fond{cursor:pointer;}
 .pastille-var.douce.baisse{background:var(--baisse-f);color:var(--baisse);}
 .pastille-var.douce{padding:3px 8px;font-size:var(--fs-legende);}
 .pastille-var.douce.ecart{padding:4px 10px;font-size:var(--fs-corps-fort);}
-.carte-resultats{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 16px;margin-top:10px;}
+.carte-resultats{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;padding:12px 16px;margin-top:10px;}
 .cr-lib{font-size:var(--fs-corps);color:var(--dim);font-weight:600;}
 .cr-date{font-size:var(--fs-corps-fort);font-weight:700;font-variant-numeric:tabular-nums;}
 .cr-date.cr-inconnue{font-size:var(--fs-corps);font-weight:600;color:var(--dim);text-align:right;}
@@ -1818,7 +1819,7 @@ button.pc-piece{width:44px;height:44px;cursor:pointer;}
 .suivi-case input{width:20px;height:20px;flex-shrink:0;accent-color:var(--action);}
 /* v300 : bouton « i » en ligne dans un titre de carte */
 .aide-i{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;margin:-10px 0;/* v343 (banc complet) : marges horizontales réelles : le « i » ne dépasse plus de sa ligne ni de l'écran */color:var(--dim);cursor:pointer;text-transform:none;letter-spacing:0;vertical-align:middle;}/* v343 (docs/design.md §2.2, vérificateur v341) : zone de toucher 44 px, dessin inchangé ; les marges négatives gardent la place de 24 px */
-.aide-hors-inv,.heros-note .aide-i{justify-content:flex-start;padding-left:2px;}.carte-heros .aide-i{color:inherit;}/* v351 : sur la carte sombre, le « i » gris ne se voyait presque pas ; seul sur sa ligne, il s'aligne sur le texte */.lc-env{display:block;font-size:var(--fs-petit);font-weight:400;color:var(--dim);}/* v351 1a */.ce-sous>.aide-i{margin-left:-10px;}/* v350 : 4 px après le mot ; seul sur sa ligne (322 px), il s'aligne sur le texte */
+.aide-hors-inv,.heros-note .aide-i{justify-content:flex-start;padding-left:2px;}.carte-heros .aide-i{color:inherit;}/* v351 : sur la carte sombre, le « i » gris ne se voyait presque pas ; seul sur sa ligne, il s'aligne sur le texte */.lc-env{display:block;font-size:var(--fs-petit);font-weight:400;color:var(--dim);}/* v351 1a */.ce-sous .aide-i{margin-left:-10px;}/* v350 : 4 px après le mot ; seul sur sa ligne (322 px), il s'aligne sur le texte */
 /* v300 : pastille d'alerte (prix pas à jour, split, à vérifier) à la place des emojis ⚠️ 🔴 ⏰ */
 .marque-avert{display:inline-block;width:8px;height:8px;border-radius:var(--r-rond);background:var(--avert);vertical-align:1px;margin-right:6px;flex-shrink:0;}
 .marque-avert.fort{background:var(--danger);}
@@ -2255,6 +2256,12 @@ html.clavier #carnet .jc-brouillon{display:none;}
 .ech-point.cours{fill:var(--txt);}
 .ech-point.palier{fill:var(--dessin-emeraude-tranche);}
 .ech-repere{font-size:var(--fs-corps);font-weight:700;fill:var(--txt);font-family:var(--police-texte);}
+.ech-liste{list-style:none;margin:0;padding:4px 0;}/* v354 4 */
+.ech-l{position:relative;padding:calc(6px + 5rem*var(--ecart,0)) 0 6px clamp(26px,7.2vw,28px);}
+.ech-l::before{content:"";position:absolute;left:6px;top:0;bottom:0;width:6px;background:var(--bdr);}.ech-l:first-child::before{border-radius:var(--r-pilule) var(--r-pilule) 0 0;}.ech-l:last-child::before{border-radius:0 0 var(--r-pilule) var(--r-pilule);}
+.ech-l::after{content:"";position:absolute;left:1px;top:calc(6px + 5rem*var(--ecart,0) + .4em);width:16px;height:16px;border-radius:var(--r-rond);background:var(--dessin-emeraude-tranche);border:2.5px solid var(--card);box-sizing:border-box;}
+.ech-l.pru::after{background:var(--dessin-mauve);}.ech-l.cours::after{background:var(--txt);}
+.ech-l-txt{display:flex;flex-wrap:wrap;gap:0 10px;align-items:baseline;font-size:var(--fs-corps);line-height:1.35;color:var(--txt);}.ech-l-txt>span{flex:1 1 100%;font-size:var(--fs-legende);color:var(--dim);}
 .ech-droite{font-size:var(--fs-legende);fill:var(--dim);font-family:var(--police-texte);}
 .plan-pru-depart{font-size:var(--fs-legende);color:var(--dim);line-height:1.3333;}
 .plan-note{font-size:var(--fs-legende);color:var(--dim);line-height:1.4167;margin:6px 0 4px;}
@@ -2367,10 +2374,14 @@ html.clavier #carnet .jc-brouillon{display:none;}
 .ana-boutons{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px;}
 .ana-boutons .btn{width:auto;margin:0;}
 .ana-encart{display:flex;align-items:center;gap:12px;width:100%;padding:14px;border-radius:var(--r-20);color:var(--txt);font-family:var(--police-texte);text-align:left;cursor:pointer;}
+.card.ana-encart-boite{padding:0;overflow:hidden;}.ana-encart-boite>.ana-encart{border:0;background:none;}/* v354 2a */
+.ana-encart-plan{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:2px 12px;width:100%;min-height:var(--toucher);padding:10px clamp(8px,4.4vw,14px);border:0;border-top:1px solid var(--bdr);background:none;color:var(--txt);font-family:var(--police-texte);font-size:var(--fs-corps);line-height:1.45;text-align:left;cursor:pointer;}.ana-encart-plan>span{flex:1 1 9em;min-width:0;}.ana-encart-plan>b{font-weight:600;color:var(--lien);}
+.entete-detail~* .bandeaux-plan,.entete-detail~.bandeaux-plan{margin:12px 0 14px;}.bandeaux-plan>.card:last-child{margin-bottom:0!important;}.bandeaux-plan{margin-bottom:12px;}
 .bref-ico.cloche{background:var(--fond-rose-pale);color:var(--texte-mauve-fonce);}
 .onglet-point{display:inline-block;width:8px;height:8px;margin:0 0 6px 4px;border-radius:var(--r-rond);background:var(--avert);vertical-align:middle;}
 .wl-cible{white-space:normal;}/* v353 : « objectif de vente 260,00 € » passe à la ligne entre les mots, le montant reste entier */
 @media (max-width:22.5em){.wl-gauche{flex-basis:4.5em;}.wl-droite{flex:1 1 6.5em;}}/* v353 : sur un petit téléphone, le prix reste en face du code */
+.wl-haut.nom-large>.wl-gauche{flex:1 1 100%;}.wl-haut.nom-large>.wl-droite{flex:1 1 100%;flex-direction:row;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 12px;text-align:left;}/* v354 2f */
 .wl-ajouter{margin-top:12px;width:100%;min-height:48px;display:flex;align-items:center;justify-content:center;gap:6px;border-radius:var(--r-grand);border:1.5px dashed var(--trait-emeraude);background:var(--fond-menthe-claire);color:var(--txt);font-family:var(--police-texte);font-size:var(--fs-corps-fort);font-weight:700;cursor:pointer;}
 .moins.w400{width:.683em;transform:scaleX(1.268);}
 .moins.w500{width:.714em;transform:scaleX(1.214);}
@@ -2469,7 +2480,7 @@ body{max-width:480px;margin:0 auto;min-height:var(--ecran-h,100svh);padding:max(
 .ft-feuille .field input:not([type=checkbox]):not([type=radio]):not([type=file]):not(.rech-ligne-input),.ft-feuille .field select,.ft-feuille .rech-faux-champ,.ft-feuille .rech-en-ligne .rech-champ,.feuille-champs .field input:not([type=checkbox]):not([type=radio]):not([type=file]):not(.rech-ligne-input),.feuille-champs .field textarea{min-height:52px;border-radius:var(--r-grand);border:2px solid var(--bdr);background:var(--card);padding-left:16px;padding-right:16px;}/* design.md §6 : bordure 2 px */
 .ft-feuille .field select,.feuille-champs .field select{min-height:52px;height:max(52px,3.25em);background-color:var(--card)!important;border:2px solid var(--bdr)!important;border-radius:var(--r-grand);padding:0 2.2em 0 16px!important;}/* les listes portent un style écrit dans la balise (_SEL_STYLE) */
 .ft-feuille .field input:not([type=checkbox]):not([type=radio]):not([type=file]):not(.rech-ligne-input):focus,.ft-feuille .field select:focus,.feuille-champs .field input:not(.rech-ligne-input):focus,.ft-feuille .rech-en-ligne .rech-champ:focus-within,.feuille-champs .field select:focus,.feuille-champs .field textarea:focus{border-color:var(--trait-emeraude)!important;}
-.feuille-champs label>input.interrupteur-case{order:2;margin-left:auto;}.mot-i{white-space:nowrap;}/* l'interrupteur à droite de son texte (comme Organiser) */
+.feuille-champs label>input.interrupteur-case{order:2;margin-left:auto;}.mot-i,.mot-g{white-space:nowrap;}.mot-i.trop-large,.mot-g.trop-large{white-space:normal;}.colle-rangee{flex-wrap:wrap;}.colle-rangee>.colle-large{flex:1 1 100%;}/* l'interrupteur à droite de son texte (comme Organiser) */
 .ft-env{display:inline-flex;align-items:center;gap:8px;align-self:flex-start;max-width:100%;margin:-6px 0 14px;padding:6px 14px 6px 8px;border:1.5px solid var(--bdr);background:var(--card);font-size:var(--fs-corps);font-weight:700;color:var(--txt);}
 .ft-env{white-space:normal;}.ft-env>span{overflow-wrap:break-word;min-width:0;}
 .ft-unite-champ{position:relative;display:block;min-width:0;}
@@ -2916,7 +2927,7 @@ if ('serviceWorker' in navigator) {
 // Clés API sensibles déplacées côté serveur (Worker Cloudflare).
 // Seules les clés Supabase restent ici : l'anon key est conçue pour le client
 // et est sécurisée par les politiques RLS.
-const APP_VERSION = "353";
+const APP_VERSION = "354";
 const WORKER_URL = "https://proud-bar-fc46yahoo-proxy.bya-2mo.workers.dev";
 // Détecteur de mise à jour : l'app installée (PWA) garde souvent l'ancienne
 // version en cache navigateur même après un déploiement → "je déploie mais rien
@@ -3663,7 +3674,7 @@ function _colonneMaj(){try{const E=[...document.querySelectorAll(".auth-ecran")]
   const q=c.getBoundingClientRect(),cs=getComputedStyle(c),w=q.width-(parseFloat(cs.paddingLeft)||0)-(parseFloat(cs.paddingRight)||0);if(w>0&&window.innerWidth-q.width>40)h.style.setProperty("--colonne",Math.round(w)+"px");else h.style.removeProperty("--colonne");}catch(e){}}
 function _accueilEmpiler(g){try{g=g||document.getElementById("accueil");if(!g)return;g.classList.remove("acc-empile");const c=g.querySelector(".acc-carte");if(!c||getComputedStyle(g).flexDirection!=="row")return;const cs=getComputedStyle(c),fs=parseFloat(cs.fontSize)||16,w=c.clientWidth-(parseFloat(cs.paddingLeft)||0)-(parseFloat(cs.paddingRight)||0);if(w<20*fs-1){g.classList.add("acc-empile");/* v349 A4b (2e banc complet, v344 M01) : empiler seulement si l'illustration garde une taille utile (téléphone en paysage : 14 px de haut sinon) */const el=g.querySelector(".acc-haut [data-illu]"),z=el&&el.parentElement;if(z){const l=+el.dataset.l||el.offsetWidth,h=+el.dataset.h||el.offsetHeight,zc=getComputedStyle(z),zw=z.clientWidth-parseFloat(zc.paddingLeft)-parseFloat(zc.paddingRight),zh=z.clientHeight-parseFloat(zc.paddingTop)-parseFloat(zc.paddingBottom);if(l>0&&h>0&&Math.min(zw/l,zh/h)<0.3)g.classList.remove("acc-empile");}}}catch(e){}}
 try{new ResizeObserver(()=>{_colonneMaj();_arriveeAjuster();const g=document.getElementById("accueil");if(g)try{_accueilEmpiler(g);_motsAjuster(g);}catch(_){}_apresImage("doc",()=>{_exemplesVariante();_legendesPlacer();});/* v348 G4 + v338 F1 */}).observe(document.documentElement);}catch(e){}
-function sm(h){window._smDernier=h;queueMicrotask(()=>_rondsAjuster(document.getElementById("modal-root")));_colonneMaj();/* v347 N30 : la fenêtre se redessine telle quelle après un carnet ouvert depuis elle */queueMicrotask(()=>{try{_alignerRangees(document.querySelector("#modal-root .modal"));}catch(e){}});_saisieSale=false;_formCtxCourant=_formCtx;_formCtx=null;_formInit=null;/* v316 */const r=document.getElementById("modal-root");const deja=!!r.querySelector(".modal");r.innerHTML=`<div class="modal-bg" onclick="_fermerFenetre()"><div class="modal${deja?" sans-anim":""}" onclick="event.stopPropagation()">${h}</div></div>`;_espacesChiffres(r);_exemplesAjuster(r);_espacesFines(r);_ajusterMontants(r);/* v341 : montants insécables d'une fenêtre ajustés */_feuilleTete(r.querySelector(".modal"));_motsAjuster(r);/* v342 : après l'en-tête (la croix prend de la place) */_brancherFeuille(r.querySelector(".modal"));{const _m=r.querySelector(".modal");if(_m&&_m.querySelector(".lq-pied"))_m.classList.add("a-pied");if(_m&&_m.querySelector(".field input,.field select,.field textarea,label>input[type=checkbox]")){_m.classList.add("feuille-champs");_libelleI(_m);_m.querySelectorAll('input[type=checkbox]:not([class])').forEach(c=>{if(c.closest("label[class]")&&!c.closest(".field"))return;/* une liste qui a son propre style (cookies, filtres) garde sa case */c.classList.add("interrupteur-case");c.setAttribute("role","switch");});}}/* v344 V5, V9 : règles automatiques de toute fenêtre */_pilePlacer();_champsFr(document.getElementById("modal-root"));
+function sm(h){window._smDernier=h;queueMicrotask(()=>_rondsAjuster(document.getElementById("modal-root")));_colonneMaj();/* v347 N30 : la fenêtre se redessine telle quelle après un carnet ouvert depuis elle */queueMicrotask(()=>{try{_alignerRangees(document.querySelector("#modal-root .modal"));}catch(e){}});_saisieSale=false;_formCtxCourant=_formCtx;_formCtx=null;_formInit=null;/* v316 */const r=document.getElementById("modal-root");const deja=!!r.querySelector(".modal");r.innerHTML=`<div class="modal-bg" onclick="_fermerFenetre()"><div class="modal${deja?" sans-anim":""}" onclick="event.stopPropagation()">${h}</div></div>`;_espacesChiffres(r);_exemplesAjuster(r);_espacesFines(r);_ajusterMontants(r);/* v341 : montants insécables d'une fenêtre ajustés */_feuilleTete(r.querySelector(".modal"));_motsAjuster(r);/* v342 : après l'en-tête (la croix prend de la place) */_brancherFeuille(r.querySelector(".modal"));{const _m=r.querySelector(".modal");if(_m&&_m.querySelector(".lq-pied"))_m.classList.add("a-pied");if(_m&&_m.querySelector(".field input,.field select,.field textarea,label>input[type=checkbox]")){_m.classList.add("feuille-champs");_m.querySelectorAll('input[type=checkbox]:not([class])').forEach(c=>{if(c.closest("label[class]")&&!c.closest(".field"))return;/* une liste qui a son propre style (cookies, filtres) garde sa case */c.classList.add("interrupteur-case");c.setAttribute("role","switch");});}}/* v344 V5, V9 : règles automatiques de toute fenêtre */_pilePlacer();_champsFr(document.getElementById("modal-root"));
   /* v321 : état des champs à l'ouverture (après les remplissages du même tour) ; la croix ✕ pose aussi la question */
   {const m=r.querySelector(".modal");setTimeout(()=>{if(document.querySelector("#modal-root .modal")===m&&!_saisieSale)_formInit=JSON.stringify(_champsEtat(m));},60);/* 60 ms : après les remplissages de l'app (vente : montant pré-rempli) */
    if(m)m.addEventListener("click",e=>{const x=e.target&&e.target.closest&&e.target.closest(".btn-x");if(!x||document.getElementById("abandonSaisie")||!_saisieRemplie())return;e.preventDefault();e.stopImmediatePropagation();_abandonDemander();},true);}}
@@ -4118,10 +4129,29 @@ function scorePos(pos, pocheName){
   return {score:Math.max(1,Math.min(10,Math.round(s*10)/10)),crit};
 }
 
+/* v354 1 : « relevé de mouvement ». Juste avant et juste après une vente, ou toute autre baisse de l'argent investi (ligne supprimée, corrigée, déplacée), l'état de chaque
+   enveloppe est noté dans l'historique : {t, mv:{t, v0, i0 (avant), v, i (après)}}. Entre les deux, les cours n'ont pas bougé : la performance (_perfPoints) sait exactement ce
+   qui est sorti. Il n'a ni valeur ni détail au premier niveau : aucune autre fonction ne le lit, et un appareil resté en v353 l'ignore. Sans vente ni baisse, il n'y en a pas. */
+let _mvAvant=null,_mvVente=null;
+function _mvEtat(){const v={},i={},g={};Object.entries((D&&D.poches)||{}).forEach(([n,p])=>{v[n]=Math.round(p.valeur||0);i[n]=Math.round(p.investi||0);g[n]=(p.positions||[]).map(x=>[x.ticker,x.qty,x.pru,x.investiEur||0].join("~")).join("|");});return {t:Date.now(),v,i,g,u:(currentUser&&currentUser.id)||""};}
+/* Une baisse notée puis annulée (faute de frappe corrigée, ligne supprimée puis remise) : la remontée n'est pas un achat, elle est notée aussi. On la reconnaît à trois signes :
+   l'argent investi revient où il était, dans cette enveloppe ou dans une autre (titre déplacé) ; ou la valeur n'a pas bougé (seul le prix d'achat a changé) ; ou c'est dans l'heure
+   et la valeur retrouvée est aussi l'ancienne. */
+function _mvRetabli(B,c,prec){const L=(H||[]).filter(p=>p&&p.mv&&c.t-p.mv.t<40*86400000&&!(p.mv.vt&&_venteDuMv(p.mv)));return L.length>0&&Object.keys(c.i).some(e=>{const d=c.i[e]-(B.i[e]||0);if(d<2||(prec&&prec.g[e]===c.g[e]))return false;/* lignes inchangées : c'est le taux de change */
+  return L.some(p=>{const m=p.mv,b=(m.i0[e]||0)-(m.i[e]||0);if(Object.keys(m.i).some(z=>{const y=(m.i0[z]||0)-(m.i[z]||0);return y>=2&&Math.abs(y-d)<=2;}))return true;return b>=2&&(Math.abs(c.i[e]-m.i0[e])<=2||(d<=b+2&&Math.abs(c.v[e]-(B.v[e]||0))<=2)||(c.t-m.t<3600000&&Math.abs(c.v[e]-(m.v0[e]||0))<=Math.max(2,(m.v0[e]||0)*.05)));});});}
+function _venteDuMv(m){return (D.sales||[]).find(x=>x&&x.poche===m.vt[0]&&x.ticker===m.vt[1]&&x.date===m.vt[2]);}
+function _releveMvt(){try{const vente=_mvVente,a0=_mvAvant,a=a0&&a0.u===((currentUser&&currentUser.id)||"")?a0:null;/* jamais l'état d'un autre compte */_mvVente=null;if(_demo||!D||!D.poches)return;const c=_mvEtat();_mvAvant=c;if(_fxManquantes().length)return;
+  let L=null;for(let k=(H||[]).length-1;k>=0&&!L;k--){const p=H[k];if(p&&(p.mv||(p.env&&p.envInv)))L=p;}if(!L)return;
+  const m=L.mv&&(!L.env||L.mv.t>=L.t)?L.mv:null,lt=m?m.t:L.t,der=m?{v:m.v,i:m.i}:{v:L.env,i:L.envInv},prec=a&&a.t>=lt?a:null,B=prec||der;
+  const baisse=Object.keys(c.i).some(e=>{const d=(B.i[e]||0)-c.i[e];return d>=2&&(der.i[e]||0)-c.i[e]>=2&&(prec?prec.g[e]!==c.g[e]:d>(B.v[e]||0)*.005);});
+  const ret=!vente&&!baisse&&_mvRetabli(B,c,prec);
+  /* après une première vente, un achat important est noté aussi : sinon, une fois les relevés réduits à un par semaine, la hausse du gros montant racheté serait divisée par le petit reste */
+  if(!vente&&!baisse&&!ret&&!(prec&&(H||[]).some(p=>p&&p.mv)&&Object.keys(c.i).some(e=>c.i[e]-(B.i[e]||0)>Math.max(2,(B.v[e]||0)*.02)&&prec.g[e]!==c.g[e])))return;const v0={},i0={};Object.keys(c.i).forEach(e=>{if(B.i[e]==null)return;v0[e]=B.v[e]||0;i0[e]=B.i[e];});const t=Math.max(c.t,lt+2);const mv={t,v0,i0,v:c.v,i:c.i};if(ret)mv.r=1;if(vente&&vente.date)mv.vt=[vente.poche,vente.ticker,vente.date,vente.net];H.push({t,mv});c.t=t;
+}catch(e){console.warn("relevé de mouvement",e);}}
 function downsampleH(){
   if(H.length<2)return;
   const now=Date.now(),main=_valeursPassees(),aMain=x=>main.some(p=>p.t===x.t&&p.v===x.v)&&!!x.manual;/* une valeur indiquée à la main n'est jamais fondue dans un relevé (relecture v353) */
-  const M=H.filter(aMain);H=H.filter(x=>!aMain(x));
+  const M=H.filter(aMain),MV=H.filter(x=>x&&x.mv&&!x.env);H=H.filter(x=>!aMain(x)&&!(x.mv&&!x.env));/* v354 1 : les relevés de mouvement restent entiers */
   const D7=7*24*3600*1000;
   const D30=30*24*3600*1000;
   const recent=H.filter(x=>now-x.t<D7);
@@ -4131,7 +4161,8 @@ function downsampleH(){
   mid.forEach(x=>{const k=_jourLocal(new Date(x.t));/* v343 */if(!midMap[k])midMap[k]=x;else Object.assign(midMap[k], x);});
   const oldMap={};
   old.forEach(x=>{const d=new Date(x.t);const wk=`${d.getFullYear()}-W${String(Math.ceil((d-new Date(d.getFullYear(),0,1))/604800000)).padStart(2,"0")}`;if(!oldMap[wk])oldMap[wk]=x;else Object.assign(oldMap[wk], x);});
-  H=[...M,...Object.values(oldMap),...Object.values(midMap),...recent].sort((a,b)=>a.t-b.t);
+  H=[...M,...Object.values(oldMap),...Object.values(midMap),...recent];const place=Math.min(300,1000-H.length);/* ils ne prennent jamais la place d'un relevé (1 000 au plus) */
+  H=[...H,...(place>0?MV.sort((a,b)=>a.t-b.t).slice(-place):[])].sort((a,b)=>a.t-b.t);
 }
 
 function rc(d){
@@ -4348,8 +4379,8 @@ function _evolutionHtml(o){const {disp,pf,env,hors}=o,pc=_perfCourbe(env,getCuto
   const eur=pf.ok?Math.round(pf.evol):Math.round(diff),pct=pc.ok?pc.pct:null,vp=pct==null?0:Math.round(pct*10);
   const past=disp.length<2?"":pct==null?_pastilleVar(eur>=0,_varSvg(eur,null)):vp&&eur&&(vp>0)!==(eur>0)?_pastilleVar(vp>0,_perfPct(pct))+_pastilleVar(eur>0,_varSvg(eur,null)):_pastilleVar((eur||vp)>=0,_perfPct(pct)+" · "+_varSvg(eur,null));
   const d1=pf.ok?pf.debut:disp[0].t,ecart=pc.ok&&Math.abs(pc.debut-d1)>86400000;
-  const note=disp.length<2?"":pf.ok?`${pf.evol<-.5?"Perdu":"Gagné"} par tes placements depuis le ${_dateLongue(d1)}, hors argent ajouté ou retiré.${ecart?` Le pourcentage part du ${_dateLongue(pc.debut)}, jour de ton plus gros versement du début.`:""}`:`Différence depuis le ${_dateLongue(d1)}, argent ajouté compris.`;
-  const pq=pc.ok?"":pc.raison==="vente"?"Tu as vendu pendant cette période : le calcul en\u00a0% serait faux, il prend encore une vente pour une perte. Voici la valeur.":pc.raison==="sortie"?"L'argent investi a baissé pendant cette période (ligne vendue, retirée ou corrigée) : le calcul en\u00a0% serait faux, il prend encore une sortie pour une perte. Voici la valeur.":pc.raison==="verse"?"On ne sait pas combien tu as versé : un pourcentage serait faux. Voici la valeur.":pc.le?`La performance en\u00a0% demande ${_PERF_JOURS} jours de relevés : disponible ${_dansTxt(pc.le)}.${disp.length>1?" Voici la valeur.":""}`:"Pas encore assez de relevés pour une performance en\u00a0%."+(disp.length>1?" Voici la valeur.":"");
+  const note=disp.length<2?"":pf.ok?`${pf.evol<-.5?"Perdu":"Gagné"} par tes placements depuis le ${_dateLongue(d1)}, hors argent ajouté ou retiré.${ecart?` Le pourcentage part du ${_dateLongue(pc.debut)}${pc.coupe?` : ce jour-là, ${_coupeQuoi()}`:", jour de ton plus gros versement du début"}.`:""}`:`Différence depuis le ${_dateLongue(d1)}, argent ajouté compris.`;
+  const pq=pc.ok?"":pc.raison==="verse"?"On ne sait pas combien tu as versé : un pourcentage serait faux. Voici la valeur.":pc.le?`${pc.coupe?`${_majDebut(_coupeQuoi())} le ${_dateLongue(pc.coupe)} : la performance en\u00a0% repart de ce jour, elle sera disponible ${_dansTxt(pc.le)}.`:`La performance en\u00a0% demande ${_PERF_JOURS} jours de relevés : disponible ${_dansTxt(pc.le)}.`}${disp.length>1?" Voici la valeur.":""}`:"Pas encore assez de relevés pour une performance en\u00a0%."+(disp.length>1?" Voici la valeur.":"");
   const per=`Ta bourse, hors livrets, comptes et immobilier${hors.n?` · dont ${hors.n} ligne${hors.n>1?"s":""} exclue${hors.n>1?"s":""} de la performance (${_eur(Math.round(hors.v))})`:""}.`,b=(v,t)=>`<button type="button" class="${vue===v?"actif":""}" aria-pressed="${vue===v}" onclick="setEvolVue('${v}')">${t}</button>`;
   return `<div class="carte-heros compact ana-heros"><div class="heros-contenu"><div class="heros-libelle">${env==="tout"?"Toutes tes enveloppes":esc(env)} · ${_PERIODES[htf]||""}</div><div id="lcz-evol" class="evol-tete"><span id="lcv-evol" class="heros-montant montant-grand mono">${_montantSvg(fin)}</span>${past?`<span class="heros-pastille" id="lcd-evol">${past}</span>`:""}<span class="heros-note">${note}</span></div></div></div>
 <div class="evol-choix">${pc.ok?`<div class="bascule-an" role="group" aria-label="Ce que montre la courbe">${b("perf","Performance")}${b("valeur","Valeur")}</div>`:""}<select class="env-pilule" aria-label="Enveloppe" onchange="setAEnv(this.value)">${o.opts.map(x=>`<option value="${esc(x.v)}" ${env===x.v?"selected":""}>${esc(x.l)}</option>`).join("")}</select></div>${pq?`<p class="ana-texte evol-pourquoi">${pq}</p>`:""}
@@ -4359,10 +4390,10 @@ ${_fluxHtml(disp,env,pf,per)||`<p class="ana-intro">${per}</p>`}${_rendementHtml
 /* Rendement : « Depuis le suivi » n'est écrit ici que s'il n'est pas déjà dans la carte foncée (« Tout », toutes les enveloppes). */
 function _rendementHtml(pc,env){const pr=perfReelle();if(!pr)return "";
   const jauge=(le)=>{const a=pr.start.getTime(),z=le.getTime(),p=z>a?Math.max(0,Math.min(100,(Date.now()-a)/(z-a)*100)):0;return `<div class="perf-jauge"><div class="perf-jauge-piste"><div class="perf-jauge-rempli cv-grow" style="width:${_nCss(p,1)}%"></div></div><div class="perf-jauge-txt">disponible ${_dansTxt(z)}</div></div>`;};
-  const val=p=>`<span class="ana-pct">${_perfPct(p)}</span>`,vendu=!pr.cumLocked&&_perfVendu(_perfPoints("tout"),"tout"),haut=pc.ok&&env==="tout"&&htf==="tout",L=[];
+  const val=p=>`<span class="ana-pct">${_perfPct(p)}</span>`,haut=pc.ok&&env==="tout"&&htf==="tout",L=[];
   if(pr.cumLocked)L.push(_anLigne({nom:"Depuis le suivi",suite:jauge(pr.unlockCum)}));else if(!haut)L.push(_anLigne({nom:"Depuis le suivi",val:val(pr.cum),bas:`toutes tes enveloppes, depuis le ${_dateLongue(pr.start.getTime())}`}));
   L.push(pr.ann!=null?_anLigne({nom:"Par an",val:val(pr.ann),bas:"le même résultat, ramené à une année"}):_anLigne({nom:"Par an",suite:jauge(pr.unlockAnn)}));
-  return `<div class="card carte-rendement">${_anTitre("Ton rendement","",pr.cumLocked?"Pas encore assez de recul pour un pourcentage fiable. Il arrive avec le temps.":"Ce que tes placements ont rapporté, sans compter l'argent ajouté ou retiré."+_aideMot("rendement"))}${L.join("")}${vendu?`<p class="ana-texte evol-pourquoi">${vendu==="vente"?"Tu as vendu depuis le début du suivi : ces pourcentages sont trop bas, le calcul prend encore une vente pour une perte.":"L'argent investi a baissé depuis le début du suivi (ligne vendue, retirée ou corrigée) : ces pourcentages sont trop bas, le calcul prend encore une sortie pour une perte."}</p>`:""}<button type="button" class="ana-lien" onclick="addHistPoint()">Indiquer une valeur passée de ton portefeuille</button></div>`;}
+  return `<div class="card carte-rendement">${_anTitre("Ton rendement","",pr.cumLocked?"Pas encore assez de recul pour un pourcentage fiable. Il arrive avec le temps.":"Ce que tes placements ont rapporté, sans compter l'argent ajouté ou retiré."+_aideMot("rendement"))}${L.join("")}${pr.coupe&&!haut?`<p class="ana-texte evol-pourquoi">${_majDebut(_coupeQuoi())} le ${_dateLongue(pr.coupe)} : le calcul part de ce jour.</p>`:""}<button type="button" class="ana-lien" onclick="addHistPoint()">Indiquer une valeur passée de ton portefeuille</button></div>`;}
 // Courbe du patrimoine COMPLET, réservée à l'onglet Patrimoine (source `v` de l'historique
 // = bourse + liquidités + immobilier). Règle : jamais sur le même écran que la courbe bourse.
 /* v351 1c (Yanis, 29/12) : ce que la personne possède VRAIMENT et qui est compté dans le total. UNE règle, pour toutes les phrases sous le total. */
@@ -4376,14 +4407,14 @@ function _patriCurveHtml(){
   // tout premiers, enregistrés pendant la saisie du patrimoine — les inclure ferait passer la fin de
   // la saisie pour un gain (un bond de +41 % en un jour). Mieux vaut ne rien tracer qu'inventer.
   const rh=_echantillonne(H.filter(x=>x.t>=cut&&x.v!=null&&x.env&&Object.keys(x.env).length>0));
-  const opts=[["1s","1S"],["1m","1M"],["3m","3M"],["ytd","YTD"],["1a","1A"],["tout","TOUT"]];
+  const opts=[["1s","1S"],["1m","1M"],["3m","3M"],["ytd","Année"],["1a","1A"],["tout","Tout"]];
   /* v341 : le sous-titre cite tout ce qui est compté ; sans historique (compte neuf), la valeur du jour et « L'historique
      commence aujourd'hui » au lieu d'une courbe à 0 € */
   const _pt=_possedeTxt();const sous=_pt?`<div style="font-size:var(--fs-legende);color:var(--mut);margin-bottom:10px">${_pt.includes(",")?"Tout compris : "+(/^(Bourse|PER)/.test(_pt)?_pt:_pt.charAt(0).toLowerCase()+_pt.slice(1)):_pt}</div>`:"";
   const _H0=H.filter(x=>x.v!=null&&x.env&&Object.keys(x.env).length>0);
   if(new Set(_H0.map(x=>new Date(x.t).toDateString())).size<2){let tN=0;try{tN=ga().tN||0;}catch(e){}
-    return `<div class="card" style="margin-bottom:10px;padding:16px 12px 12px"><div class="section" style="margin-bottom:2px">Évolution de ton patrimoine</div>${sous}<div class="mono montant-grand" style="font-size:var(--fs-titre);margin:6px 0 2px">${_eur(Math.round(tN))}</div><div style="font-size:var(--fs-petit);color:var(--dim)">aujourd'hui</div><p style="margin:12px 0 0;font-size:var(--fs-corps);line-height:1.45;color:var(--dim)">L'historique commence aujourd'hui. La courbe apparaîtra dès demain, un point par jour.</p></div>`;}
-  return `<div class="card" style="margin-bottom:10px;padding:16px 12px 12px"><div class="section" style="margin-bottom:2px">Évolution de ton patrimoine</div>${sous}<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">${opts.map(o=>`<button onclick="setHtf('${o[0]}')" class="choix choix-periode${htf===o[0]?" actif":""}">${o[1]}</button>`).join("")}</div>${lc(despike(rh,"v"),"v",{id:"patri",tete:true,nom:"Ton patrimoine"})}</div>`;
+    return `<div class="card" style="margin-bottom:10px;padding:16px 12px 12px">${sous}<div class="mono montant-grand" style="font-size:var(--fs-titre);margin:6px 0 2px">${_eur(Math.round(tN))}</div><div style="font-size:var(--fs-petit);color:var(--dim)">aujourd'hui</div><p style="margin:12px 0 0;font-size:var(--fs-corps);line-height:1.45;color:var(--dim)">L'historique commence aujourd'hui. La courbe apparaîtra dès demain, un point par jour.</p></div>`;}
+  return `<div class="card" style="margin-bottom:10px;padding:16px 12px 12px">${sous}<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">${opts.map(o=>`<button type="button" onclick="setHtf('${o[0]}')" aria-pressed="${htf===o[0]}" aria-label="${_PERIODES[o[0]]}" class="choix choix-periode${htf===o[0]?" actif":""}">${o[1]}</button>`).join("")}</div>${lc(despike(rh,"v"),"v",{id:"patri",tete:true,nom:"Ton patrimoine"})}</div>`;
 }
 // v280 : les ventes comptées sont celles des enveloppes du périmètre (« Ce qui compte »), partout : Encaissé, son
 // total, son nombre de ventes, « Déjà encaissé » de la carte Portefeuille, ventes de la période (Évolution).
@@ -4824,32 +4855,86 @@ return `<p class="conv-entete">${!allItems.length&&_sansNote?`${_sansNote} titre
 ${accueilHtml}
 ${colonneHtml}`;}
 
-/* v353 8a (Yanis, 31/12) : le calcul de `perfReelle` est dans _perfPoints (au chiffre près le même) : il sert aussi, point par point, à la courbe « Performance ».
-   s[i].f : par combien tes placements ont multiplié 1 € depuis le premier point, versements retirés (pondéré dans le temps). */
-function _perfPoints(env){if(!H||H.length<3)return null;const s0=H.slice().sort((a,b)=>a.t-b.t),un=env&&env!=="tout";
-  // Bug C corrigé : on calcule la perf sur la VALEUR BOURSE (hors cash/immo),
-  // reconstruite depuis env, avec les flux bourse. Si tout est inclus, on peut
+/* v353 8a, v354 1 (Yanis, 31/12) : LE calcul de la performance, le seul : « Depuis le suivi », « Par an » et la courbe le lisent. Pondéré dans le temps : entre deux relevés,
+   r = (valeur − argent entré ou sorti) ÷ valeur d'avant, puis les r se multiplient. Argent entré = ce que tu as acheté ; sorti = ce que tes ventes ont encaissé.
+   s[i].f : par combien tes placements ont multiplié 1 € depuis le premier point. s.coupe : jour d'où le calcul repart (une ligne supprimée ou corrigée, sans vente :
+   on ne sait pas ce qui est sorti). Définition complète et cas : PLAN-v354.md, point 1 ; contrôle par un calcul indépendant : banc/rendement_vrai.js. */
+function _perfReleves(){const L=[];H.forEach(p=>{if(p&&p.mv){const m=p.mv;L.push({t:m.t-1,env:m.v0,envInv:m.i0,mvt:1},{t:m.t,env:m.v,envInv:m.i,mvt:2,vt:m.vt,ret:m.r});}if(p&&(p.env||!p.mv))L.push(p);});return L.sort((a,b)=>a.t-b.t);}
+function _colles(s,k){return s[k].h.mvt===2&&s[k-1].h.mvt===1&&s[k].t-s[k-1].t<=1;}/* l'avant et l'après du MÊME mouvement */
+function _perfPoints(env){if(!H||H.length<3)return null;const un=env&&env!=="tout";
+  // La VALEUR BOURSE (hors cash/immo) est reconstruite depuis env, avec les flux bourse. Si tout est inclus, on peut
   // utiliser inv (déjà bourse-only) pour les vieux points sans envInv.
   const allInc=_perfPoches().length===Object.keys((D&&D.poches)||{}).length;
-  const pts=s0.map(p=>{const vB=un?(p.env&&p.env[env]!=null?p.env[env]:null):_bourseVal(p);let iB=un?(p.envInv&&p.envInv[env]!=null?p.envInv[env]:null):_bourseInv(p);if(!un&&iB==null&&allInc)iB=(p.inv!=null?p.inv:null);return{t:p.t,v:vB,inv:iB};}).filter(p=>p.v!=null&&p.inv!=null);
-  if(pts.length<2)return null;
-  let seedIdx=0,maxCf=0;const half=Math.max(1,Math.floor(pts.length/2));for(let i=1;i<=half;i++){const cf=(pts[i].inv||0)-(pts[i-1].inv||0);if(cf>maxCf){maxCf=cf;seedIdx=i;}}
-  const s=pts.slice(seedIdx);if(s.length<2)return null;
-  let twr=1,n=0;s[0].f=1;for(let i=1;i<s.length;i++){const v0=s[i-1].v,v1=s[i].v;let cf=(s[i].inv||0)-(s[i-1].inv||0);if(cf<0)cf=0;if(v0>0){const r=(v1-cf)/v0;if(isFinite(r)&&r>0){twr*=r;n++;}}s[i].f=twr;}if(n<1)return null;
+  const pts=_perfReleves().map(p=>{const vB=un?(p.env&&p.env[env]!=null?p.env[env]:null):_bourseVal(p);let iB=un?(p.envInv&&p.envInv[env]!=null?p.envInv[env]:null):_bourseInv(p);if(!un&&iB==null&&allInc)iB=(p.inv!=null?p.inv:null);return{t:p.t,v:vB,inv:iB,h:p};}).filter(p=>p.v!=null&&p.inv!=null);
+  if(pts.length<2)return null;let M=_perfMouvements(pts,env);/* d'abord les relevés faussés par une erreur corrigée depuis, ou par un appareil en retard : écartés, ou remis juste (M.corr) */
+  for(let z=0;z<60&&M.corr;z++){const {u,k,e,x,dv,d1,garder}=M.corr,tu=pts[u].t,tk=pts[k-1].t;if(!garder)pts.splice(u,k-u);else for(let q=u;q<k;q++){const p=pts[q],h=p.h;pts[q]={t:p.t,v:p.v-(tk>tu?d1+(dv-d1)*(p.t-tu)/(tk-tu):dv),inv:p.inv-x,h:e&&h.envInv?Object.assign({},h,{envInv:Object.assign({},h.envInv,{[e]:(h.envInv[e]||0)-x})}):h};}M=_perfMouvements(pts,env);}
+  const S=pts.filter(p=>!p.h.mvt);if(S.length<2)return null;/* le point de départ se choisit sur les relevés seuls, comme en v353 */
+  let dep=S[0],maxCf=0;const half=Math.max(1,Math.floor(S.length/2));for(let i=1;i<=half;i++){const cf=(S[i].inv||0)-(S[i-1].inv||0);if(cf>maxCf){maxCf=cf;dep=S[i];}}
+  let s=pts.slice(pts.indexOf(dep));if(s.length<2)return null;M=M.slice(pts.indexOf(dep));let twr=1,n=0,c=0;s[0].f=1;
+  for(let i=1;i<s.length;i++){const v0=s[i-1].v,v1=s[i].v,m=M[i],colle=_colles(s,i);
+    if(colle&&!m.vente&&!m.trou&&m.f>2&&!s[i].h.ret&&v0>0){const r=Math.abs(v1-m.f-v0)<=2?1:(v1-m.f)/v0;if(r>0)twr*=r;n++;s[i].f=twr;continue;}/* un achat noté : au prix du jour, il ne change rien */
+    if(m.trou||(colle&&!m.vente)){if(colle||s[i].t-s[i-1].t<=3600000){n++;s[i].f=twr;continue;}/* relevés collés : les cours n'ont pas bougé */c=i;twr=1;n=0;s[i].f=1;continue;}
+    if(v0>0){const r=(v1-m.f)/v0;if(isFinite(r)&&r>0){twr*=r;n++;}}s[i].f=twr;}
+  if(c){s=s.slice(c);s.coupe=s[0].t;}else if(n<1)return null;
   return s;}
+/* Pour chaque intervalle (s[k−1], s[k]] : f = argent entré − argent sorti ; trou = une baisse de l'argent investi (ou un virement) qu'aucune vente n'explique.
+   Une vente n'a que sa date : elle va à l'intervalle de ce jour-là (ou au suivant) où l'argent investi de SON enveloppe baisse de son prix d'achat. */
+function _perfMouvements(s,env){const n=s.length,Z=()=>new Array(n).fill(0),N=Z(),C=Z(),R={},un=env&&env!=="tout",J7=7*86400000;
+  const cle=(k,e)=>s[k-1].h.envInv&&s[k].h.envInv?k+"|"+e:k+"|";
+  const reste=(k,e)=>{const c=cle(k,e);if(!(c in R)){const a=s[k-1].h.envInv,b=s[k].h.envInv;R[c]=a&&b?(a[e]==null&&b[e]==null?null:(a[e]||0)-(b[e]||0)):s[k-1].inv-s[k].inv;}return R[c];};
+  const saut=(k,c,x)=>{const v0=s[k-1].v,r=v0>0?(s[k].v-Math.max(0,s[k].inv-s[k-1].inv+C[k]+c)+N[k]+x)/v0:0;return r>0?Math.abs(Math.log(r)):9;};/* de combien la valeur saute sans explication */
+  const vendu=[];const poser=(k,o,c)=>{vendu[k]=1;o.k=k;const q=cle(k,o.e);R[q]=(reste(k,o.e)||0)-c;C[k]+=c;N[k]+=o.hist?c+o.pl:o.net;o.ok=true;};
+  const V=_ventesDe(env).filter(x=>D.poches[x.poche])/* une enveloppe supprimée n'est plus dans la valeur : ses ventes non plus */.map(x=>{const t=_tVente(x),pl=x.pl==null?null:Number(x.pl)||0,net=x.net!=null?Number(x.net)||0:(x.pru||0)*(x.qty||0)+(pl||0);let a=null,b=null;if(t!=null){const d=new Date(t);d.setHours(0,0,0,0);a=d.getTime();d.setDate(d.getDate()+1);b=d.getTime();}
+    return {e:x.poche,tk:x.ticker,date:x.date,net,pl:pl||0,c:pl==null?null:net-pl,hist:!(x.qty>0)&&!!x.manual,dev:!!x.pruCurrency&&x.pruCurrency!=="EUR",a,b};});
+  const K=(o,plus)=>{const L=[];for(let k=1;k<n;k++)if(o.a==null?plus:(s[k].t>=o.a&&s[k-1].t<o.b+(plus||0)))L.push(k);return L;};
+  const exacte=(o,L,large)=>{const tol=large?Math.max(2,o.c*.03):2;let j=0,e=0;L.forEach(k=>{const r=reste(k,o.e);if(r==null||r<o.c-tol)return;if(!j||r-o.c<e){j=k;e=r-o.c;}});if(j){const r=reste(j,o.e);poser(j,o,Math.abs(r-o.c)<=tol?r:o.c);}};
+  // 0. vente faite dans l'app depuis la v354 : son relevé de mouvement la nomme
+  for(let k=1;k<n;k++){const q=s[k].h.mvt===2&&s[k].h.vt;if(!q)continue;const L=V.filter(o=>!o.ok&&!o.hist&&o.e===q[0]&&o.tk===q[1]&&o.date===q[2]);const o=L.find(z=>z.net===q[3])||L[0];if(o)poser(k,o,o.c==null?Math.max(0,reste(k,o.e)||0):o.c);}
+  const V1=V.filter(o=>!o.ok&&!o.hist&&o.c>2).sort((x,y)=>y.c-x.c);
+  // 1. la baisse exacte de l'argent investi, à un relevé de ce jour-là ; sinon au relevé suivant, si rien n'a bougé ce jour-là
+  const JJ=o=>K(o).filter(k=>s[k].t<o.b);V1.filter(o=>o.a!=null).forEach(o=>exacte(o,JJ(o)));V1.filter(o=>!o.ok&&o.dev&&o.a!=null).forEach(o=>exacte(o,JJ(o),1));/* prix d'achat en devise sans montant figé : converti au taux du jour, à 3 % près */
+  V1.filter(o=>!o.ok&&o.a!=null&&!JJ(o).some(k=>Math.abs(reste(k,o.e))>2)).forEach(o=>exacte(o,K(o),o.dev));
+  // 2. baisse cachée par un achat du même intervalle : l'intervalle qui explique le mieux le saut de valeur
+  V.filter(o=>!o.ok&&!o.hist&&o.a!=null).sort((x,y)=>y.net-x.net).forEach(o=>{const L0=K(o).filter(k=>reste(k,o.e)!=null),L1=L0.filter(k=>Math.abs(reste(k,o.e))>2),gratuit=o.c!=null&&o.c<=2,L2=L1.filter(k=>s[k].t<o.b)/* un relevé du jour même passe avant celui du lendemain */,L=gratuit?L0:L2.length?L2:L1.length?L1:L0.length===1&&s[L0[0]-1].t<o.a&&s[L0[0]].t>=o.b?L0:[];if(!L.length)return;let j=0,e=0,cj=0;/* un achat qui cache une vente bouge l'argent investi ; ou une seule paire de relevés entoure toute la journée : c'est forcément là */
+    L.forEach(k=>{const c=o.c==null?Math.max(0,reste(k,o.e)):o.c,x=saut(k,c,o.net)-saut(k,0,0);if(!j||x<e){j=k;e=x;cj=c;}});
+    if(gratuit&&!(e<0))return;/* titre reçu gratuitement : seule la valeur a baissé */poser(j,o,cj);});
+  // vente sans aucune trace ce jour-là : faite sur un autre appareil et relevée plus tard dans la semaine (ou date inconnue) ; sinon elle est ignorée, elle n'a rien fait baisser
+  V1.filter(o=>!o.ok).forEach(o=>exacte(o,K(o,J7),o.dev));
+  // 3. « gain d'une vente passée » écrit à la main : seulement s'il explique une baisse
+  V.filter(o=>o.hist).forEach(o=>{const j=K(o).find(k=>s[k].h.mvt!==2&&reste(k,o.e)>Math.max(2,s[k-1].v*.005));if(j)poser(j,o,reste(j,o.e));});
+  // l'investi d'une ligne au versé inconnu, ou payée en devise sans montant figé, bouge tout seul avec les cours : seuil plus haut dans ce cas
+  const IL=x=>Math.max(0,_e0(_investiLigne(x))),Q=(P,e)=>{let t=0,b=0;P.forEach(x=>{if(x){t+=IL(x);b+=(x.pruInconnu?.15:_flotte(x)?.04:0)*IL(x);}});V.forEach(o=>{if(o.dev&&o.c>0&&(!e||o.e===e)){t+=o.c;b+=.04*o.c;}});return b/(t||1);},q=Q(un?((D.poches[env]||{}).positions||[]):_bPos().map(r=>r.x),un?env:""),QE={};
+  const seule=(k,d,large)=>!un&&d<-Math.max(2,s[k-1].v*.005)&&!!s[k-1].h.env&&Object.keys(s[k].h.envInv||{}).some(e=>{const P=_perfInc(e)&&D.poches[e]&&D.poches[e].positions;if(!P||!P.length)return false;return (reste(k,e)||0)>Math.max(2,(s[k-1].h.env[e]||0)*(.005+(e in QE?QE[e]:(QE[e]=Q(P,e)))*large));});/* une enveloppe toute en euros n'a pas de taux de change pour excuse */
+  const dedans=e=>un?e===env:_perfInc(e);
+  const vir=(k,d)=>{const a=s[k-1].h.envInv,b=s[k].h.envInv;if(!a||!b||d<=2)return false;return Object.keys(b).some(e=>!dedans(e)&&a[e]!=null&&Math.abs(a[e]-b[e]-d)<=Math.max(2,d*.001)&&!(D.sales||[]).some(x=>x&&x.poche===e&&Math.abs((x.net||0)-(x.pl||0)-d)<=Math.max(2,d*.03)));};/* la même somme quitte une enveloppe non comptée ici : un virement, pas un achat */
+  const X=s.map((p,k)=>{if(!k)return {f:0};const d=(p.inv||0)-(s[k-1].inv||0)+C[k],v0=s[k-1].v,large=Math.sqrt(Math.max(.15,Math.min(4,(p.t-s[k-1].t)/J7)))/* un taux bouge moins en un jour qu'en une semaine */,tol=_colles(s,k)?2:Math.max(2,v0*(.005+q*large));
+    return {f:Math.max(0,d)-N[k],vente:!!vendu[k],trou:v0>0&&(d<-tol||seule(k,d,large)||(!N[k]&&d>tol&&vir(k,d)))};});
+  const vendusEntre=(u,k)=>{for(let q=u;q<k;q++)if(vendu[q])return true;return false;},pareil=(a,b,d)=>Math.abs(a-b)<=Math.max(2,b*(d?.03:.001));
+  // relevé pris par un autre appareil qui ne connaissait pas encore la vente : la ligne vendue revient puis repart, à la même somme, en quelques jours
+  for(let k=2;k<n&&!X.corr;k++)if(X[k].trou&&!vendu[k])V.filter(o=>o.ok&&o.c>2&&o.k<k&&pareil(reste(k,o.e)||0,o.c,o.dev)).forEach(o=>{for(let u=k-1;u>o.k&&s[k].t-s[u].t<=8*86400000;u--)if(pareil(-(reste(u,o.e)||0),o.c,o.dev)){X.corr={u,k,e:o.e,x:o.c,dv:o.net,d1:o.net,garder:vendusEntre(u,k)};break;}});
+  // erreur de saisie corrigée (prix d'achat ou quantité trop hauts, ligne ajoutée à tort, titre déplacé) : l'argent investi monte puis redescend, sans vente. Seul le prix d'achat était faux :
+  // on retire l'erreur des relevés d'entre les deux. Sinon leur valeur est fausse aussi : on les écarte. La montée est celle de la même somme ; ou la dernière qui s'explique mieux sans l'erreur
+  for(let k=2;k<n&&!X.corr;k++){const m2=_colles(s,k);if(vendu[k]||(!m2&&!X[k].trou))continue;const a=s[k-1].h,b=s[k].h,tot=s[k-1].inv-s[k].inv,E=a.envInv&&b.envInv?(un?[env]:Object.keys(b.envInv).filter(_perfInc)).map(e=>[e,reste(k,e)||0]):[];if(!un)E.push(["",tot]);
+    for(const [e,x] of E){if(!(x>2)||X.corr)continue;const dv=!m2?null:e?((a.env||{})[e]||0)-((b.env||{})[e]||0):s[k-1].v-s[k].v,prix=dv!=null&&Math.abs(dv)<=Math.max(2,x*.02);
+      for(const exact of [true,false]){if(!exact&&(!m2||!e))break;for(let u=k-1;u>0&&s[k].t-s[u].t<=(prix?400:40)*86400000;u--){const y=e?-(reste(u,e)||0):s[u].inv-s[u-1].inv;if(exact?!pareil(y,x):!(y>x))continue;
+        const v0=s[u-1].v,ecart=(f,v)=>v0>0&&v-f>0?Math.abs(Math.log((v-f)/v0)):9,avant=s[u].h.ret?0:ecart(X[u].f,s[u].v),apres=dv==null?Math.min(ecart(X[u].f-x,s[u].v),ecart(X[u].f-x,s[u].v-x)):ecart(X[u].f-x,s[u].v-dv);
+        if(exact?apres>avant+.01&&(!prix||x/v0>.05&&apres>avant+.8*x/v0):apres>avant-.002)continue;const entre=vendusEntre(u,k);if(entre&&dv==null)continue;/* un apport entre les deux : sans ses relevés, le gain serait divisé par la petite valeur d'avant ; on les garde, sans la ligne fausse */
+        let gros=0;for(let q=u+1;q<k;q++)gros=Math.max(gros,X[q].f/v0);if(gros>.01&&dv==null)continue;const d1=_colles(s,u)?s[u].v-v0:dv,garder=prix||entre||gros>.2||(gros>.01&&dv<(s[k-1].v-dv)*.5);X.corr={u,k,e,x,dv:prix?0:dv,d1:prix?0:d1,garder};break;}if(X.corr)break;}}}
+  return X;}
+function _flotte(x){return !!x&&_pruCur(x)!=="EUR"&&!(x.investiEur>0);}/* payé en devise, sans montant en euros figé : l'argent investi suit le taux de change */
+function _coupeQuoi(){return _bPos().some(r=>_flotte(r.x))?"l'argent investi a baissé sans vente notée":"une ligne a été supprimée ou corrigée";}
 const _PERF_JOURS=30;
 function perfReelle(){const s=_perfPoints("tout");if(!s)return null;const twr=s[s.length-1].f;
   const days=(s[s.length-1].t-s[0].t)/86400000;const cum=(twr-1)*100;const MINC=_PERF_JOURS,MINA=180;const cumLocked=days<MINC;const ann=days>=MINA?(Math.pow(twr,365/days)-1)*100:null;
-  return {cum,days,cumLocked,ann,start:new Date(s[0].t),unlockCum:new Date(s[0].t+MINC*86400000),unlockAnn:new Date(s[0].t+MINA*86400000)};}
+  return {cum,days,cumLocked,ann,coupe:s.coupe||null,start:new Date(s[0].t),unlockCum:new Date(s[0].t+MINC*86400000),unlockAnn:new Date(s[0].t+MINA*86400000)};}
 /* La courbe « Performance » d'une période et d'une enveloppe : part de 0, finit sur « Depuis le suivi » quand on regarde « Tout ». Elle ne se montre que si elle est juste :
-   raison "peu" (moins de 30 jours de relevés, ou moins de deux sur la période), "verse" (argent versé inconnu), "vente" (le calcul retire les versements mais pas les ventes : une vente y ressemble à une perte). */
-function _perfVendu(s,env){const a=s[0].t,z=s[s.length-1].t;if(_ventesDe(env).some(x=>{const t=_tVenteAvant(x,z);return t!=null&&t>a&&t<=z;}))return "vente";/* vérificateur v353 n° 2 : une baisse de l'argent investi sans vente enregistrée fausse aussi le %, même petite ; mais l'investi d'une ligne au versé inconnu, ou payée en devise sans montant figé, bouge tout seul avec les cours (relecture) : seuil plus haut dans ce cas */const L=env&&env!=="tout"?((D.poches[env]||{}).positions||[]):_bPos().map(r=>r.x),q=L.some(x=>x&&(x.pruInconnu||(_pruCur(x)!=="EUR"&&!(x.investiEur>0))))?.02:.005;for(let i=1;i<s.length;i++)if(s[i-1].v>0&&((s[i-1].inv||0)-(s[i].inv||0))/s[i-1].v>q)return "sortie";return "";}
+   raison "peu" (moins de 30 jours de relevés, ou moins de deux sur la période), "verse" (argent versé inconnu). coupe : le jour d'où le calcul repart. */
 function _perfCourbe(env,cut){const s=_perfPoints(env);
   if(!s){const avec=(H||[]).filter(p=>env&&env!=="tout"?p.env&&p.env[env]!=null:_bourseVal(p)!=null).length;return {ok:false,raison:avec>2?"verse":"peu"};}
-  const X=env&&env!=="tout"?((D.poches[env]||{}).positions||[]):_bPos().map(r=>r.x);if(X.length&&_gainsTousInc(X))return {ok:false,raison:"verse"};
-  if((s[s.length-1].t-s[0].t)/86400000<_PERF_JOURS)return {ok:false,raison:"peu",le:s[0].t+_PERF_JOURS*86400000};
-  const a=s.filter(p=>p.t>=(cut||0));if(a.length<2)return {ok:false,raison:"peu"};{const q=_perfVendu(a,env);if(q)return {ok:false,raison:q};}
-  const f0=a[0].f,pts=[a[0]].concat(_echantillonne(a.slice(1)));return {ok:true,debut:a[0].t,pct:(a[a.length-1].f/f0-1)*100,points:despike(pts,"f").map(p=>({t:p.t,v:p.v,p:(p.f/f0-1)*100}))};}
+  const X=env&&env!=="tout"?((D.poches[env]||{}).positions||[]):_bPos().map(r=>r.x),coupe=s.coupe||null;if(X.length&&_gainsTousInc(X))return {ok:false,raison:"verse"};
+  if((s[s.length-1].t-s[0].t)/86400000<_PERF_JOURS)return {ok:false,raison:"peu",le:s[0].t+_PERF_JOURS*86400000,coupe};
+  const a=s.filter(p=>p.t>=(cut||0));if(a.length<2)return {ok:false,raison:"peu"};
+  const f0=a[0].f,pts=[a[0]].concat(_echantillonne(a.slice(1)));return {ok:true,debut:a[0].t,coupe:coupe===a[0].t?coupe:null,pct:(a[a.length-1].f/f0-1)*100,points:despike(pts,"f").map(p=>({t:p.t,v:p.v,p:(p.f/f0-1)*100}))};}
 function _perfPct(p){const a=vg(Math.abs(p),1);return (/[1-9]/.test(a)?(p>0?"+":"−"):"")+a+"\u00a0%";}
 function _dateLongue(t){return new Date(t).toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"}).replace(/^1 /,"1er ").replace(" ","\u00a0");}
 
@@ -4924,9 +5009,11 @@ function _mvTexte(name){const po=D.poches[name];if(!po)return {court:"",plus:""}
   const imp=t==="cto"?(_np?`Imputable${_np>1?"s":""} d'abord sur tes gains de ${an}, le reste sur ceux des 10 années suivantes${lat?" (ta perte actuelle aussi, une fois la vente faite)":""}.`:"Les ventes de l'année sont comptées dans l'impôt estimé."):t==="crypto"?`Imputable${P.length>1?"s":""} sur tes gains en crypto de la même année${lat?" (ta perte actuelle, une fois la vente faite)":""}.`:"";
   const reste=P.slice(1).concat(viTxt?[viTxt]:[]).map(p=>p.charAt(0).toUpperCase()+p.slice(1)+".").concat(imp?[imp]:[]);
   return {court:P[0],plus:reste.join("<br>")};}
+/* v354 3 (Yanis, 31/12) : un taux choisi à la main dans « Impôt : … », différent du réglage de l'app. Il passe avant le calcul automatique (or, objets) */
+function _tauxChoisi(name){const c=((D.prefs&&D.prefs.fiscCfg)||{})[name];if(!c||c.rate==null)return false;const d=fiscDefault(name),b=c.base||d.base;if(d.clock||d.base==="per")return false;const obj=_typeEnveloppe(name).type==="objets";if(Number(c.rate)===d.rate&&b===d.base)return obj&&!!c.choisi;/* objets : l'app a un taux par objet, un seul taux choisi pour tous est un vrai choix */return !!c.choisi||!(obj&&b==="valeur"&&[TAUX_FISCAUX.tmp,TAUX_FISCAUX.objets].includes(Number(c.rate)));}/* avant la v354, « Enregistrer » gardait aussi le réglage de l'app : sans la marque « choisi », un de ses deux taux pour les objets n'est pas un choix */
 function _impotEnveloppe(name){const po=D.poches[name];if(!po)return 0;const f=fiscFor(name);
   if(f.base==="per"){const cfg=(D.prefs&&D.prefs.fiscCfg&&D.prefs.fiscCfg[name])||{};const tmi=cfg.tmi!=null?Number(cfg.tmi):30;const inv=po.investi!=null?po.investi:Math.max(0,(po.valeur||0)-(po.pl||0));return inv*tmi/100+Math.max(0,po.pl||0)*TAUX_FISCAUX.pfu/100;}
-  if(_typeEnveloppe(name).type==="objets"&&f.base==="valeur"){const envMetal=fiscDefault(name).rate===TAUX_FISCAUX.tmp;/* enveloppe « Métaux » (fiscDefault) */return (po.positions||[]).reduce((s,x)=>{const v=_e0(x.valeur),metal=_estMetalFisc(name,x)||envMetal;/* v347 W4 */if(!metal&&v<=TAUX_FISCAUX.objetsSeuil)return s;return s+v*(metal?TAUX_FISCAUX.tmp:TAUX_FISCAUX.objets)/100;},0);}/* v346 V7 (vérificateur v346 n° 7 ; CGI art. 150 VJ et 150 VK) : métaux précieux 11,5 %, objets 6,5 %. v346 Y1 (Yanis, 14/12) : la franchise de 5 000 € ne vaut que pour les bijoux et objets d'art / de collection ; un métal précieux (pièce, lingot, ligne d'une enveloppe « Métaux ») est taxé dès le premier euro */
+  if(_typeEnveloppe(name).type==="objets"&&f.base==="valeur"&&!_tauxChoisi(name)/* v354 3 */){const envMetal=fiscDefault(name).rate===TAUX_FISCAUX.tmp;/* enveloppe « Métaux » (fiscDefault) */return (po.positions||[]).reduce((s,x)=>{const v=_e0(x.valeur),metal=_estMetalFisc(name,x)||envMetal;/* v347 W4 */if(!metal&&v<=TAUX_FISCAUX.objetsSeuil)return s;return s+v*(metal?TAUX_FISCAUX.tmp:TAUX_FISCAUX.objets)/100;},0);}/* v346 V7 (vérificateur v346 n° 7 ; CGI art. 150 VJ et 150 VK) : métaux précieux 11,5 %, objets 6,5 %. v346 Y1 (Yanis, 14/12) : la franchise de 5 000 € ne vaut que pour les bijoux et objets d'art / de collection ; un métal précieux (pièce, lingot, ligne d'une enveloppe « Métaux ») est taxé dès le premier euro */
   const base=f.base==="valeur"?(po.valeur||0):Math.max(0,(po.pl||0)+_plRealiseFiscal(name));
   if(_typeEnveloppe(name).type==="av"&&f.passedClock&&f.base==="gain")return _impotAvApres8(name,base);/* v343 */
   return base*f.effRate/100;}
@@ -5362,7 +5449,7 @@ function _dedoublonnerListes(){if(!D)return false;let chg=false;const confl=[];
   if(confl.length)_noterConflits(confl);
   return chg;}
 
-function _construireD(m,L,pf){
+function _construireD(m,L,pf){_mvAvant=null;/* v354 1 : les données viennent d'ailleurs, l'état d'avant n'est plus le bon */
   const now=new Date();
   const nd={updatedAt:_heureMaj(now),
     eurUsd:m.eurUsd,cash:m.cash,targetAlloc:_syncCopie(m.targetAlloc),immobilier:_syncCopie(m.immobilier),
@@ -5614,7 +5701,7 @@ const loadLocal=()=>{
 // pf-dirty ne signale plus que les modifications faites par l'utilisateur (save). Les écritures
 // automatiques (cours, variation du jour, earnHist, fonds…) passent par saveLocal seul et ne le
 // posent plus. Il est purement informatif : au lancement, c'est la fusion à trois qui décide.
-async function save(){if(_demo)_demoDit();/* v352 6d */if(D&&D.poches){if(!D.prefs)D.prefs={};D.prefs.pocheOrder=Object.keys(D.poches);}rc(D);saveLocal();if(currentUser){try{localStorage.setItem("pf-dirty-"+currentUser.id,"1");}catch(e){}}R();if(currentUser) pushToSupabase();}
+async function save(){if(_demo)_demoDit();/* v352 6d */if(D&&D.poches){if(!D.prefs)D.prefs={};D.prefs.pocheOrder=Object.keys(D.poches);}rc(D);_releveMvt();/* v354 1 */saveLocal();if(currentUser){try{localStorage.setItem("pf-dirty-"+currentUser.id,"1");}catch(e){}}R();if(currentUser) pushToSupabase();}
 
 // ══════════════ PRICE FETCH ══════════════
 async function fetchCrypto(){
@@ -5951,6 +6038,7 @@ _maj.push(()=>{if(D.poches.Crypto)D.poches.Crypto.positions.forEach(p=>{const _c
     
     downsampleH();
     if(H.length>1000)H=H.slice(-1000);
+    _mvAvant=_mvEtat();/* v354 1 */
 
     saveLocal();
     if(currentUser) pushToSupabase();
@@ -6735,6 +6823,12 @@ function _enteteEnPremier(h){/* v345 C1b : sur une sous-page, l'en-tête (retour
   if(!h.slice(m+M.length,i).trim())return h;
   let k=i,n=0;const re=/<div\b|<\/div>/g;re.lastIndex=i;let x;while((x=re.exec(h))){n+=x[0]==="</div>"?-1:1;if(n===0){k=re.lastIndex;break;}}
   if(n!==0)return h;const e=h.slice(i,k);return h.slice(0,m+M.length)+e+h.slice(m+M.length,i)+h.slice(k);}
+/* v354 2a — « BNP a atteint 70 € » : dans les onglets d'Analyse, l'encart de Synthèse, le point et la ligne « Atteinte » le disent déjà. Partout ailleurs, le bandeau */
+function _bandeauxPlan(h){let b="";if(h.indexOf("onglets-analyse")<0){try{b+=_palierBandeau();}catch(e){}try{b+=_achatBandeau();}catch(e){}}
+  return h.replace("<!--BANDEAUX-PLAN-->",()=>b?`<div id="bandeauxPlan" class="bandeaux-plan">${b}</div>`:"");}
+/* v354 2b — sur une page qui a un bouton retour, le bandeau passe sous le titre (jamais entre le retour et lui) */
+function _bandeauxSousTitre(app){try{const b=app.querySelector("#bandeauxPlan");if(!b||!app.querySelector(".entete-detail"))return;const t=[...app.querySelectorAll("h1,h2")].find(e=>!b.contains(e)&&!e.closest(".card,.carte-heros"));if(!t)return;
+  let z=t.closest(".wl-tete")||t.closest(".tete-outil,.env-tete,.fiche-tete")||t;while(z.parentElement&&z.parentElement!==app){const c=getComputedStyle(z.parentElement);if(!/flex/.test(c.display)||/column/.test(c.flexDirection))break;z=z.parentElement;}/* toute la rangée du titre (avec ses boutons), rien de plus */z.insertAdjacentElement("afterend",b);}catch(e){}}
 function _enteteSousPage(h){const i=h.indexOf('<button type="button" class="retour"');if(i<0)return h;const j=h.indexOf('</button>',i);if(j<0)return h;
   const r=h.slice(i,j+9);h=h.slice(0,i)+h.slice(j+9);
   return h.replace("<!--BARRE-HAUT-->","<!--BARRE-HAUT-->"+`<div class="entete-detail entete-sous-page">${r}<div class="barre-boutons">${_boutonOeil()}</div></div>`);}
@@ -6820,7 +6914,7 @@ function _motsCoupes(R0){const out=[],rg=document.createRange(),w=document.creat
       let l0=null,deux=false;for(let k=0;k<B.length;k++){const b=B[k];if(b.width<=.5||b.height<=.5)continue;const cy=(b.top+b.bottom)/2;if(!l0)l0=b;else if(cy<l0.top||cy>l0.bottom){deux=true;break;}}
       if(deux){out.push([p,m[0]]);break;}}}
   return out;}
-function _motsAjuster(r){try{const R0=(r&&r!==document)?r:document.body;if(!R0||!R0.querySelectorAll)return;
+function _motsAjuster(r){try{const R0=(r&&r!==document)?r:document.body;if(!R0||!R0.querySelectorAll)return;_aidesColler(R0);_guillemetsColler(R0);_collagesLarges(R0);/* v354 2c, 2g : tout écran, toute fenêtre */
   R0.querySelectorAll(".mot-entier").forEach(e=>e.classList.remove("mot-entier"));R0.querySelectorAll(".mot-rangee,.mot-rangee-aide").forEach(e=>e.classList.remove("mot-rangee","mot-rangee-aide"));
   R0.querySelectorAll("[data-mots-fs]").forEach(e=>{e.style.removeProperty("--fs-mots");e.removeAttribute("data-mots-fs");});R0.querySelectorAll(".mot-casse").forEach(e=>e.classList.remove("mot-casse","mot-lettres"));
   /* v343 : à TOUTES les largeurs (« TotalEnerg / ies » à 360 px, Galaxy A, et texte 200 %) ; la recherche coûte < 1 ms par écran */
@@ -6846,7 +6940,7 @@ function _motsDebord(R0){try{if(!_tresEtroit())return;const Wd=document.document
   O.forEach(([e],i)=>{e.classList.add("mot-casse");if(LL[i])e.classList.add("mot-lettres");const pa=e.parentElement;if(pa&&/flex/.test(getComputedStyle(pa).display))_motRangee(pa);});}catch(e){}}
 /* v347 W13 (Yanis, 15/12) : une rangée « titre + i » ne passe jamais à la ligne : le « i » reste en haut à droite, c'est le titre (ou la bascule) qui passe à la ligne à côté de lui */
 function _motRangee(pa){const z=pa&&pa.lastElementChild;pa.classList.add(z&&z.matches(".aide-i,.tuile-aide")?"mot-rangee-aide":"mot-rangee");}
-function _ajusterValeurs(r){_animContinue(r);_segmentsAjuster(r);_decoLibre(r);_demoHauteur();_pastillesAjuster(r);_fonduFiltres(r);_navLibelles();_ajusterMontants(r);_motsAjuster(r);try{_pilePlacer();}catch(e){}try{const L_=[...(r||document).querySelectorAll(".lp-bas,.lp-cours")];const KK=L_.map(e=>{e.classList.remove("lp-serre");const K=[e].concat([].slice.call(e.children));K.forEach(k=>{k.style.flexWrap="nowrap";k.style.whiteSpace="nowrap";});return K;});
+function _ajusterValeurs(r){_animContinue(r);_nomsLarges(r);/* v354 2f */_echelleAjuster();/* v354 4 */_segmentsAjuster(r);_decoLibre(r);_demoHauteur();_pastillesAjuster(r);_fonduFiltres(r);_navLibelles();_ajusterMontants(r);_motsAjuster(r);try{_pilePlacer();}catch(e){}try{const L_=[...(r||document).querySelectorAll(".lp-bas,.lp-cours")];const KK=L_.map(e=>{e.classList.remove("lp-serre");const K=[e].concat([].slice.call(e.children));K.forEach(k=>{k.style.flexWrap="nowrap";k.style.whiteSpace="nowrap";});return K;});
   const S_=L_.map(e=>e.scrollWidth>e.clientWidth+1);KK.forEach(K=>K.forEach(k=>{k.style.flexWrap="";k.style.whiteSpace="";}));L_.forEach((e,i)=>{if(S_[i])e.classList.add("lp-serre");});}catch(e){}/* v337, v338 ; v339 : écrire, mesurer, écrire — une seule mise en page */try{(r||document).querySelectorAll(".bref-tuile-tk").forEach(e=>{e.classList.remove("reduit","serre");if(e.scrollWidth>e.clientWidth+1){e.classList.add("reduit");if(e.scrollWidth>e.clientWidth+1)e.classList.add("serre");}});}catch(e){}try{(r||document).querySelectorAll(".tuiles-graphe .tg-val,.mp-tuiles .mp-val").forEach(v=>{v.classList.remove.apply(v.classList,_CRANS_VALEUR);
   for(let i=0;i<_CRANS_VALEUR.length&&v.scrollWidth>v.clientWidth+1;i++){if(i)v.classList.remove(_CRANS_VALEUR[i-1]);v.classList.add(_CRANS_VALEUR[i]);}});}catch(e){}}
 try{document.fonts&&document.fonts.ready.then(()=>{_alignerTuiles(document);_ajusterValeurs(document);});
@@ -7020,7 +7114,7 @@ function ga(){try{_horsTotalAligner();}catch(e){}const _exT=(D.prefs&&D.prefs.po
 ap.forEach(p=>{if(p.cible){const dv=_devAlerte(p,false),c=_coursDans(p,dv);if(c!=null){const ec=((c-p.cible)/p.cible)*100;const _h=!!_ahsP[_cleAlerte(p.poche,p.ticker,"down")];alerts.push(_aHs({...p,dir:"down",cibleVal:p.cible,cible:p.cible,devAlerte:dv,ec,at:c<=p.cible,nr:c>p.cible&&ec<5,hsOpt:_h},_h,p.cible,false));}else{_nonEval.add(p.ticker+"|down|"+p.cible);_att({...p,dir:"down",cibleVal:p.cible,cible:p.cible,devAlerte:dv});}}if(p.cibleHaut){const dv=_devAlerte(p,true),c=_coursDans(p,dv);if(c!=null){const ec=((c-p.cibleHaut)/p.cibleHaut)*100;const _h=!!_ahsP[_cleAlerte(p.poche,p.ticker,"up")];alerts.push(_aHs({...p,dir:"up",cibleVal:p.cibleHaut,cible:p.cibleHaut,devAlerte:dv,ec,at:c>=p.cibleHaut,nr:c<p.cibleHaut&&ec>-5,hsOpt:_h},_h,p.cibleHaut,true));}else{_nonEval.add(p.ticker+"|up|"+p.cibleHaut);_att({...p,dir:"up",cibleVal:p.cibleHaut,cible:p.cibleHaut,devAlerte:dv});}}});const _wl=(D.prefs&&D.prefs.watchlist)||[];_wl.forEach(w=>{const b={ticker:w.ticker,sym:w.sym||w.ticker,titre:w.name||"",poche:"Suivi",listId:w.listId,cours:w.lastCours,currency:w.cur,watch:true};const _attW=(dir,v,dv)=>{_nonEval.add(w.ticker+"|"+dir+"|"+v);_att({...b,dir,cibleVal:v,cible:v,devAlerte:dv,hsOpt:!!(dir==="up"?w.targetHighHs:w.targetHs)});};if(w.lastCours==null){if(w.target!=null)_attW("down",w.target,w.targetCur||w.cur||"EUR");if(w.targetHigh!=null)_attW("up",w.targetHigh,w.targetHighCur||w.cur||"EUR");return;}if(w.target!=null){const dv=w.targetCur||w.cur||"EUR",c=_conv(w.lastCours,w.cur||"EUR",dv);if(c!=null){const ec=((c-w.target)/w.target)*100;alerts.push(_aHs({...b,dir:"down",cibleVal:w.target,cible:w.target,devAlerte:dv,ec,at:c<=w.target,nr:c>w.target&&ec<5,hsOpt:!!w.targetHs},w.targetHs,w.target,false));}else _attW("down",w.target,dv);}if(w.targetHigh!=null){const dv=w.targetHighCur||w.cur||"EUR",c=_conv(w.lastCours,w.cur||"EUR",dv);if(c!=null){const ec=((c-w.targetHigh)/w.targetHigh)*100;alerts.push(_aHs({...b,dir:"up",cibleVal:w.targetHigh,cible:w.targetHigh,devAlerte:dv,ec,at:c>=w.targetHigh,nr:c<w.targetHigh&&ec>-5,hsOpt:!!w.targetHighHs},w.targetHighHs,w.targetHigh,true));}else _attW("up",w.targetHigh,dv);}});alerts.forEach(a=>{if(!(Number(a.cours)>0)&&!(a.coursHs>0)){a.attente=true;a.at=false;a.nr=false;a.ec=null;}});/* v349 R10 (vérificateur v349 n° 2) : un cours pas encore connu (0) n'est ni une cible atteinte ni une distance (« +Infinity % ») */alerts.sort((a,b)=>(a.ec==null?1e9:Math.abs(a.ec))-(b.ec==null?1e9:Math.abs(b.ec)));D.prefs=D.prefs||{};D.prefs.dismissedAlerts=D.prefs.dismissedAlerts||{};const _dm=D.prefs.dismissedAlerts;alerts.forEach(a=>{a._k=a.ticker+"|"+a.dir+"|"+a.cibleVal;a.dismissed=!!(a.at&&_dm[a._k]);});Object.keys(_dm).forEach(k=>{if(!alerts.some(a=>a._k===k&&(a.at||a.attente))&&!_nonEval.has(k))delete _dm[k];});/* 2e relecture v349 : un cours un moment inconnu ne fait pas revenir une alerte vue */return{tF,tP,tN,al,ap,alerts,npInv:_npInv,npVal:_npVal,cotePL:_cotePL,ncPL:_ncPL,bV,bInv,bPL,nA:alerts.filter(a=>a.at&&!a.dismissed).length}}
 /* v352 6 : sous « 3 seuils surveillés » : atteints déjà vus, cours pas encore connus, ou aucun atteint */
 function _brefAlertes(L){const nv=L.filter(a=>a.at&&!a.dismissed).length;if(nv)return `${nv} atteint${nv>1?"s":""}`;/* v353 */const v=L.filter(a=>a.at).length,w=L.filter(a=>a.attente).length;return !L.length?"":v?`${v} déjà vu${v>1?"s":""}`:w?(w===L.length?"cours en attente":`cours en attente pour ${w}`):"aucun n'est atteint";}
-window.dismissAlert=(k)=>{_alVisite.delete(k);/* v353 */D.prefs=D.prefs||{};D.prefs.dismissedAlerts=D.prefs.dismissedAlerts||{};D.prefs.dismissedAlerts[k]=true;save();};
+window.dismissAlert=(k)=>{_alVisite.delete(k);/* v353 */D.prefs=D.prefs||{};_paliersLus(ga().alerts.find(a=>a._k===k));/* le palier de plan au même prix est lu avec elle */D.prefs.dismissedAlerts=D.prefs.dismissedAlerts||{};D.prefs.dismissedAlerts[k]=true;save();};
 window.dismissAllAlerts=()=>{const d=ga();D.prefs=D.prefs||{};D.prefs.dismissedAlerts=D.prefs.dismissedAlerts||{};d.alerts.forEach(a=>{if(a.at&&!a.dismissed)D.prefs.dismissedAlerts[a._k]=true;});save();};
 
 // RESTAURATION fb23f43 : suppression des fonctions bindInteraction, bindCashflowMarkers, renderOverview, _chartAbortCtrl
@@ -7361,7 +7455,32 @@ function _dateAchatPoser(d,val){if(!d||document.getElementById("mdate"))return;c
 function _dateAchatLire(poche,tk,ancien){const e=document.getElementById("mdate");if(!e)return;D.prefs=D.prefs||{};const L=Object.assign({},D.prefs.dateAchat);
   if(ancien&&ancien!==tk)delete L[poche+"|"+ancien];const v=String(e.value||"").trim();if(/^\d{4}-\d{2}-\d{2}$/.test(v))L[poche+"|"+tk]=v;else delete L[poche+"|"+tk];D.prefs.dateAchat=L;}
 function _poSens(d){if(!d)return;[...d.querySelectorAll(".po-corps .field")].forEach(f=>{const l=f.querySelector("label");if(!l||l.textContent.trim()!=="sens")return;const n=document.createElement("p");n.className="aide-champ po-sens";n.textContent="↓ alerte si le cours descend sous ce prix · ↑ s'il monte au-dessus.";const r=f.closest(".row");(r||f).insertAdjacentElement("afterend",n);f.remove();});}/* v344 V8 */
-function _libelleI(m){if(!m)return;m.querySelectorAll(".field>label>.aide-i").forEach(a=>{if(a.parentElement.classList.contains("mot-i"))return;const t=a.previousSibling;if(!t||t.nodeType!==3)return;const v=t.nodeValue.replace(/\s+$/,"");const k=v.search(/\S+$/);if(k<0)return;const sp=document.createElement("span");sp.className="mot-i";sp.textContent=v.slice(k)+" ";t.nodeValue=v.slice(0,k);a.parentNode.insertBefore(sp,a);sp.appendChild(a);});}/* v344 V9 : le « i » reste avec le dernier mot de son libellé */
+/* le texte d'un élément flex ou coupé à N lignes (Chrome dit alors « flow-root », pas « box ») ne se découpe pas en morceaux */
+function _pasCollable(e){const s=getComputedStyle(e);return /flex|grid|box/.test(s.display)||!/^(none|)$/.test(s.webkitLineClamp||"");}
+/* v354 2c (Yanis, 31/12) — règle générale : un « i » d'aide ne passe jamais seul à la ligne, il est lié au dernier mot de son texte.
+   (Un « i » posé à droite d'une rangée garde sa règle : à côté de son titre, jamais dessous, v347 W13.) Lectures d'abord, puis écritures. */
+function _aidesColler(m){try{if(!m)return;const F=[];(m.querySelectorAll?m:document).querySelectorAll(".aide-i,.heros-aide,.hs-aide,.geo-aide").forEach(a=>{const pa=a.parentElement;if(!pa||a.closest(".mot-i")||!a.getClientRects().length||_pasCollable(pa))return;
+    const avant=x=>{let k=x.previousSibling;while(k&&(k.nodeType===8||(k.nodeType===3&&!/\S/.test(k.nodeValue))))k=k.previousSibling;return k;};
+    let t=avant(a);while(t&&t.nodeType===1&&getComputedStyle(t).display==="inline"&&!t.matches("a,button,[role=button],[onclick]")){let k=t.lastChild;while(k&&(k.nodeType===8||(k.nodeType===3&&!/\S/.test(k.nodeValue))))k=k.previousSibling;if(!k)break;t=k;}
+    if(t&&(t.nodeType===3||(t.nodeType===1&&/^inline/.test(getComputedStyle(t).display))))F.push([a,t]);});
+  F.forEach(([a,t])=>{const sp=document.createElement("span");sp.className="mot-i";
+    if(t.nodeType===3){const v=t.nodeValue.replace(/[ \n\t]+$/,""),k=v.search(/[^ \n\t]+$/);if(k<0)return;sp.textContent=v.slice(k)+" ";t.nodeValue=v.slice(0,k);t.parentNode.insertBefore(sp,t.nextSibling);}
+    else{if(t.textContent.length>24)return;t.parentNode.insertBefore(sp,t);sp.appendChild(t);sp.appendChild(document.createTextNode(" "));}
+    sp.appendChild(a);});}catch(e){}}
+/* v354 2g — un guillemet ne reste jamais seul en bout ou en début de ligne : quand cela arrive, il est lié à son mot (même texte) */
+function _guillemetsColler(r){try{const R0=(r&&r!==document)?r:document.body;if(!R0)return;const w=document.createTreeWalker(R0,NodeFilter.SHOW_TEXT),rg=document.createRange(),F=[];let n;
+  while((n=w.nextNode())){const v=n.nodeValue;if(!/[«»]/.test(v))continue;const p=n.parentElement;if(!p||p.closest("svg,script,style,textarea,select,option,.mot-i")||_pasCollable(p))continue;
+    const X=/«[ \u00a0]?[^\s«»]+(?:[ \u00a0]?»)?|[^\s«»]+[ \u00a0]?»/g,M=[];let m,mal=false;while((m=X.exec(v))){M.push([m.index,m[0].length]);const Q=k=>{rg.setStart(n,m.index+k);rg.setEnd(n,m.index+k+1);return rg.getBoundingClientRect();},l=m[0].length,sp=/[ \u00a0]/;
+      const loin=(i,j)=>{const A=Q(i),B=Q(j);return A.height&&B.height&&Math.abs(A.top-B.top)>A.height*.6;};if(m[0][0]==="«"&&loin(0,sp.test(m[0][1])?2:1))mal=true;if(m[0][l-1]==="»"&&loin(l-1,sp.test(m[0][l-2])?l-3:l-2))mal=true;}
+    if(mal)F.push([n,M]);}
+  F.forEach(([n,M])=>{for(let k=M.length-1;k>=0;k--){const t=n.splitText(M[k][0]);t.splitText(M[k][1]);const sp=document.createElement("span");sp.className="mot-g";t.parentNode.insertBefore(sp,t);sp.appendChild(t);}});}catch(e){}}
+/* v354 2f — un nom qui prendrait plus de deux lignes à côté du prix a sa propre ligne, sur toute la largeur (liste de suivi, alertes) */
+function _nomsLarges(r){try{const L=[...(r||document).querySelectorAll(".wl-haut")];if(!L.length)return;L.forEach(e=>e.classList.remove("nom-large"));const T=L.map(e=>{const n=e.querySelector(".wl-nom"),g=e.querySelector(".wl-gauche");if(!n||!n.textContent||!g)return false;const h=n.getBoundingClientRect().height,lh=parseFloat(getComputedStyle(n).lineHeight)||parseFloat(getComputedStyle(n).fontSize)*1.5;return h>lh*2.5&&g.getBoundingClientRect().width<e.clientWidth*.8;});L.forEach((e,i)=>{if(T[i])e.classList.add("nom-large");});}catch(e){}}
+function _collagesLarges(r){try{const R0=r||document,L=[...R0.querySelectorAll(".mot-i,.mot-g")];if(!L.length)return;L.forEach(e=>e.classList.remove("trop-large"));R0.querySelectorAll(".colle-rangee,.colle-large").forEach(e=>e.classList.remove("colle-rangee","colle-large"));
+  const bloc=e=>{let c=e.parentElement;while(c&&/^(inline|contents)$/.test(getComputedStyle(c).display))c=c.parentElement;return c;},large=e=>{const c=bloc(e),cs=c&&getComputedStyle(c);return !!c&&e.getBoundingClientRect().width>c.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight)+1;},G=L.filter(large);if(!G.length)return;
+  /* serré par son voisin de rangée : il prend d'abord toute la ligne, le voisin passe dessous ; sinon le mot est plus large que sa ligne : il passe comme avant */
+  const S=G.map(e=>{let a=bloc(e);for(let k=0;a&&a!==R0&&k<3;k++,a=a.parentElement){const pa=a.parentElement,cs=pa&&getComputedStyle(pa);if(cs&&/flex/.test(cs.display)&&!/column/.test(cs.flexDirection))return pa.clientWidth>a.getBoundingClientRect().width+12?a:null;}return null;});
+  S.forEach(a=>{if(a){a.classList.add("colle-large");a.parentElement.classList.add("colle-rangee");}});const T=G.map(large);G.forEach((e,i)=>{if(T[i])e.classList.add("trop-large");});}catch(e){}}
 function _optionsDe(m){let d=m.querySelector("details.plus-options");if(!d){d=document.createElement("details");d.className="plus-options";d.innerHTML=`<summary><span>Plus d'options</span>${_icoAn("chevron",18)}</summary><div class="po-corps"></div>`;}return d;}
 /* v343 — maquettes 16 : couche de style de la feuille « Ajouter un titre » / « Modifier » (toutes les fonctions restent). */
 function _feuilleTitre(m,c){if(!m)return;c=c||{};m.classList.add("ft-feuille");m.dataset.ftMode=c.mode||"";m.dataset.ftPoche=c.poche||"";_posBasculeMaj();/* v346 N21 : l'enveloppe est connue ici */
@@ -7907,8 +8026,7 @@ const navEl = document.querySelector('.nav'); if(navEl) navEl.style.display = 'b
 if(!D)return; try{_vuesSuivre();}catch(e){}/* v350 b */ const d=ga(); const $=document.getElementById("app"); if(!$) return; let h="";
 
 h+="<!--BARRE-HAUT-->";// v264 : la barre du haut est posée à la fin, une fois connu l'en-tête de la page
-  try{h+=_palierBandeau();}catch(e){}
-  try{h+=_achatBandeau();}catch(e){}
+h+="<!--BANDEAUX-PLAN-->";/* v354 2a, 2b : posés à la fin (_bandeauxPlan), une fois connue la page */
 
 // ─── 1c : bannière de résilience (visible quand un refresh n'a rien pu actualiser) ───
 const _totPos=Object.values(D.poches).reduce((s,p)=>s+p.positions.filter(z=>!z.manual).length,0);/* v339 : titres cotés seulement (une valeur saisie à la main n'attend aucun cours) */
@@ -7940,7 +8058,7 @@ if(!_newU){
 if(oWidget==='evolution'){
 // Page dédiée à la courbe du patrimoine : l'onglet Patrimoine répond à « combien je vaux et de quoi
 // c'est fait » ; l'évolution est une question secondaire, trouvable mais pas imposée.
-h+=`<div class="fade">${_retourHtml("_navBack()",_navLbl())}<div style="display:flex;align-items:center;gap:8px;margin:6px 0 14px"><h2 style="font-size:var(--fs-titre);font-weight:700">Évolution du patrimoine</h2></div>`;
+h+=`<div class="fade">${_retourHtml("_navBack()",_navLbl())}<div style="display:flex;align-items:center;gap:8px;margin:6px 0 14px"><h2 style="font-size:var(--fs-titre);font-weight:700">Évolution de ton patrimoine</h2></div>`;
 // _patriCurveHtml affiche déjà son propre message quand il n'y a pas assez de points complets.
 h+=_patriCurveHtml();
 h+=`</div>`;
@@ -8127,7 +8245,7 @@ const _dispBrut = despike(chartData,"v");
 const _pfB=_perfPeriode(_dispBrut,_envCur);const _dispFinal=(_pfB.k0>0)?_dispBrut.slice(_pfB.k0):_dispBrut;
 const _pfE=_perfPeriode(_dispFinal,_envCur);/* v283 : performance de la période hors argent ajouté ou retiré */
 
-const timeOpts = [{v:"1s", l:"1S"},{v:"1m", l:"1M"},{v:"3m", l:"3M"},{v:"ytd", l:"YTD"},{v:"1a", l:"1A"},{v:"tout", l:"Tout"}];
+const timeOpts = [{v:"1s", l:"1S"},{v:"1m", l:"1M"},{v:"3m", l:"3M"},{v:"ytd", l:"Année"},{v:"1a", l:"1A"},{v:"tout", l:"Tout"}];
 // Plus de CASH ni d'IMMO : ils n'ont pas de sens sur une courbe bourse. Seules les enveloppes comptées.
 const envOpts = [{v:"tout", l:"Toutes enveloppes"}, ..._envOK.map(k=>({v:k, l:k}))];
 
@@ -8202,7 +8320,8 @@ if($){
   if(h.indexOf('class="entete-detail')<0&&h.indexOf('class="retour"')>=0)h=_enteteSousPage(h);/* v345 C1 */
   h=_enteteEnPremier(h);/* v345 C1b */
   h=h.replace("<!--BARRE-HAUT-->",h.indexOf('class="entete-detail')>=0?'<div id="ptr" class="ptr" aria-hidden="true"></div>':_barreHaut(h.indexOf('class="retour"')>=0));// v265 : un bouton de retour = page de détail ; v268 : en-tête propre de la maquette
-  $.innerHTML=h;_retourCroise($);_espacesChiffres($);_espacesFines($);_moinsPoppins($);_ajusterValeurs($);_alignerTuiles($);_ongletActifVisible($);_gardePoser($);/* v341 */
+  h=_bandeauxPlan(h);/* v354 2 */
+  $.innerHTML=h;_bandeauxSousTitre($);_retourCroise($);_espacesChiffres($);_espacesFines($);_moinsPoppins($);_ajusterValeurs($);_alignerTuiles($);_ongletActifVisible($);_gardePoser($);/* v341 */
   if(_fid){const _n=document.getElementById(_fid);
     if(_n&&typeof _n.focus==="function"){try{_n.focus({preventScroll:true});
       if(_ss!=null&&typeof _n.setSelectionRange==="function")_n.setSelectionRange(_ss,_se);}catch(e){}}}
@@ -8262,7 +8381,7 @@ window.oP=n=>{ _navPush(); cmpOpen=false;_resetTools(); sel=n; tab="detail"; R()
 const PFAMC={cote:"var(--d1)",nc:"var(--d3)",immo:"var(--d2)"};
 function _famColor(id){if(PFAMC[id])return PFAMC[id];const fams=_families();const customIds=fams.map(f=>f.id).filter(fid=>!PFAMC[fid]);const idx=customIds.indexOf(id);const libres=["var(--d9)","var(--d5)","var(--d12)","var(--d6)","var(--d7)","var(--d8)"];/* v310 : jamais un bleu proche de « Coté » */return libres[(idx>=0?idx:0)%libres.length];}
 // v314 — vocabulaire : un mot gardé s'explique par un « i ». Textes de la décision de Yanis (27/11).
-const _AIDES_MOTS={perimetre:["Enveloppes comptées",'Active les enveloppes à compter dans ta performance (gains, rendement, courbe). Tu peux par exemple sortir un livret ou un fonds dont le prix ne bouge pas, et revenir en arrière quand tu veux. Après un changement, la courbe des jours passés peut être approximative ; elle redevient exacte avec les prochains relevés. La variation du jour, elle, est toujours exacte.'],rendement:["Rendement","Ce que tes placements ont rapporté, sans compter l'argent que tu as ajouté (méthode dite « pondérée dans le temps », la même que les gérants de fonds). « Depuis le suivi » : depuis le début de ton historique. « Par an » : ramené à une année."],impot:["Impôt estimé",`Ce que tu paierais en vendant tout maintenant, avec les taux de 2026. Exemple, compte-titres : ${_pctTaux(TAUX_FISCAUX.pfu)} de tes gains (${_pctTaux(TAUX_FISCAUX.ir)} d'impôt et ${_pctTaux(TAUX_FISCAUX.ps)} de prélèvements sociaux). PEA et assurance vie : moins, selon l'âge du contrat. C'est une estimation, pas un conseil fiscal.`],enveloppe:["Enveloppe","Un compte qui contient tes placements : PEA, compte-titres, assurance vie…"],
+const _AIDES_MOTS={perimetre:["Enveloppes comptées",'Active les enveloppes à compter dans ta performance (gains, rendement, courbe). Tu peux par exemple sortir un livret ou un fonds dont le prix ne bouge pas, et revenir en arrière quand tu veux. Après un changement, la courbe des jours passés peut être approximative ; elle redevient exacte avec les prochains relevés. La variation du jour, elle, est toujours exacte.'],rendement:["Rendement","Ce que tes placements ont rapporté, sans compter l'argent que tu as ajouté ou retiré (méthode dite « pondérée dans le temps », la même que les gérants de fonds). Les dividendes versés ne sont pas comptés. « Depuis le suivi » : depuis le début de ton historique. « Par an » : ramené à une année."],impot:["Impôt estimé",`Ce que tu paierais en vendant tout maintenant, avec les taux de 2026. Exemple, compte-titres : ${_pctTaux(TAUX_FISCAUX.pfu)} de tes gains (${_pctTaux(TAUX_FISCAUX.ir)} d'impôt et ${_pctTaux(TAUX_FISCAUX.ps)} de prélèvements sociaux). PEA et assurance vie : moins, selon l'âge du contrat. C'est une estimation, pas un conseil fiscal.`],enveloppe:["Enveloppe","Un compte qui contient tes placements : PEA, compte-titres, assurance vie…"],
  isin:["ISIN","Le code qui identifie un fonds ou une action, sur ton relevé : 12 caractères, par exemple FR0010135103."],
  pfu:["Impôt forfaitaire (PFU)","Le prélèvement forfaitaire unique : 31,4 % de tes gains en 2026 (12,8 % d'impôt sur le revenu et 18,6 % de prélèvements sociaux), sauf si tu choisis le barème."],
  perf:["Ne pas compter dans ma performance","La ligne reste dans ton patrimoine, mais ses gains et ses pertes ne comptent pas dans « Ma performance »."],
@@ -8365,7 +8484,7 @@ let _convDecalage=false;window._ouvrirDecalage=()=>_croise(()=>{gt("conv");_conv
 function _hubLigne(ico,titre,sous,vue){return `<div class="hub-ligne" onclick="setAnaView('${vue}')"><span class="hub-ico">${_icoAn(ico,21)}</span><div class="hub-txt"><span class="hub-titre">${titre}</span><span class="hub-sous">${sous}</span></div><span class="hub-chevron">${_icoAn("chevron",20)}</span></div>`;}
 function _hubCard(icon,color,bg,title,sub,view){return `<div class="card card-tap" onclick="setAnaView('${view}')" style="display:flex;align-items:center;gap:12px;padding:14px 16px;border-left:3px solid ${color};margin-bottom:10px"><div style="width:40px;height:40px;border-radius:var(--r-moyen);background:${_ca(color,.14)};display:flex;align-items:center;justify-content:center;font-size:var(--fs-ico-1);flex-shrink:0">${icon}</div><div style="flex:1;min-width:0"><div class="titre-carte">${title}</div><div style="font-size:var(--fs-petit);color:var(--mut);margin-top:2px">${sub}</div></div><span style="color:var(--dim);font-size:var(--fs-corps-fort);margin-left:8px">›</span></div>`;}
 // v303 (à l'essai) : depuis la Synthèse, la ligne « Ta répartition visée » ouvre la Répartition
-window._ouvrirRepartition=()=>{_croise(()=>{tab="analyse";anaSub="portef";anaView="rep";});setTimeout(()=>{const e=document.getElementById("repartition-visee");if(!e)return;const h=e.closest(".fade");if(h&&h.querySelector(".card")===e)window.scrollTo(0,0);else e.scrollIntoView({block:"start"});},0);};/* v310, v353 6 : on arrive toujours sur « Ta répartition visée » (en haut de page, ou en bas quand rien n'est encore visé) */
+window._ouvrirRepartition=()=>{_croise(()=>{tab="analyse";anaSub="portef";anaView="rep";});setTimeout(()=>{const e=document.getElementById("repartition-visee");if(!e)return;const h=e.closest(".fade");if(h&&[...h.querySelectorAll(".card")].find(c=>!c.closest("#bandeauxPlan"))===e)window.scrollTo(0,0);else e.scrollIntoView({block:"start"});},0);};/* v310, v353 6 : on arrive toujours sur « Ta répartition visée » (en haut de page, ou en bas quand rien n'est encore visé) */
 // v304 : flèche d'un sous-écran : vers l'écran d'origine s'il a été ouvert par un chemin croisé, sinon vers son parent
 function _retourOu(clic,lib){const m=_nav[_nav.length-1];return (m&&m.croise)?_retourHtml("_navBack()",_navLbl()):_retourHtml(clic,lib);}
 function _backBtn(label){return _retourOu("setAnaView(null)",label);}
@@ -8493,7 +8612,7 @@ window.doSell=(poche,tk)=>{const p=D.poches[poche]&&D.poches[poche].positions.fi
     D.sales.push({date:_jourLocal(),poche:poche,ticker:tk,titre:p.titre,qty:sq,pru:p.pru,pruCurrency:_pruCur(p),prix:px,devise:curOf(p),net:Math.round(v.netEur*100)/100,brut:Math.round(v.brutEur*100)/100,pl:p.pruInconnu?null:Math.round(v.plEur*100)/100,...(p.pruInconnu?{pruInconnu:true}:{})});/* v350 P11 (Yanis, 21/12, point 11) : ligne sans versé = aucun gain enregistré (inconnu, jamais 0) */
     {const ca=document.getElementById("slCashAmt");const s0=ca?String(ca.value).trim():"";const m=s0===""?v.netEur:pn(s0);if(m>0)_liquiditesAjouter(m);}}
   if(p.investiEur>0&&p.qty>0)p.investiEur=p.investiEur*(p.qty-sq)/p.qty;// v273 : au prorata
-  p.qty=p.qty-sq;if(p.qty<=1e-9){D.poches[poche].positions=D.poches[poche].positions.filter(x=>x.ticker!==tk);if(p.manual&&D.prefs)_marquesRetirer(_symPos(p),tk);_monPrixOublier(_symPos(p));/* v350 V8 */}cm();save();toast(corr?"Quantité corrigée.":"Vente enregistrée.","ok");/* v350 V11 : la réussite se dit, et remplace un ancien refus */if(_editStash)_editApresVente(poche,tk);};
+  p.qty=p.qty-sq;if(p.qty<=1e-9){D.poches[poche].positions=D.poches[poche].positions.filter(x=>x.ticker!==tk);if(p.manual&&D.prefs)_marquesRetirer(_symPos(p),tk);_monPrixOublier(_symPos(p));/* v350 V8 */}if(!corr)_mvVente=D.sales[D.sales.length-1];/* v354 1 */cm();save();toast(corr?"Quantité corrigée.":"Vente enregistrée.","ok");/* v350 V11 : la réussite se dit, et remplace un ancien refus */if(_editStash)_editApresVente(poche,tk);};
 function _periodChange(days,nd){if(!days||days.length<2)return null;const now=days[days.length-1].t;const cur=days[days.length-1].c;const cutoff=now-nd*86400000;let base=null;for(const d of days){if(d.t<=cutoff)base=d.c;}if(base==null)base=days[0].c;if(!base)return null;return (cur-base)/base*100;}
 function _envConvVisible(env){const m=(D.prefs&&D.prefs.envConv)||{};return m[env]!==0;}
 window._envReglages=(env)=>{
@@ -9059,18 +9178,23 @@ function _syncCibleHaut(){
 function _palierCle(x,r){return _pkPal(x.poche,x.ticker)+"@"+r.px;}
 function _paliersNouveaux(){
   const vus=(D.prefs&&D.prefs.palierVu)||{};const out=[];
-  if(!D||!D.poches)return out;
+  if(!D||!D.poches)return out;const lu=_palierAlerteLue();/* v354 2a */
   Object.entries(D.poches).forEach(([poche,p])=>p.positions.forEach(x0=>{
     const x=Object.assign({},x0,{poche:poche});
-    _paliersAtteints(x).forEach(r=>{if(!vus[_palierCle(x,r)])out.push({x,r});});
+    _paliersAtteints(x).forEach(r=>{if(!vus[_palierCle(x,r)]&&!lu(poche,x.ticker,"up",r.px))out.push({x,r});});
   }));
   return out;
 }
+/* v354 2a — un palier recopié en alerte : c'est le même message. Alerte déjà vue → le palier l'est aussi, et l'inverse (« ✕ » du bandeau) */
+function _memeSeuil(a,poche,tk,dir,px){if(a.dir!==dir||Math.abs(a.cibleVal-px)>=1e-6)return false;return poche?!a.watch&&a.poche===poche&&a.ticker===tk:!!a.watch&&[a.sym,a.ticker].some(x=>x&&(x===tk||_symSuivi(x)===_symSuivi(tk)));}/* sans enveloppe : un titre d'une liste de suivi */
+function _paliersLus(a){if(a)_paliersFaits().forEach(r=>{if(_memeSeuil(a,r.poche,r.tk,r.dir,r.px))(D.prefs[r.vu]=D.prefs[r.vu]||{})[r.cle]=Date.now();});}
+function _palierAlerteLue(){const L=ga().alerts.filter(a=>a.at&&a.dismissed);return (poche,tk,dir,px)=>L.some(a=>_memeSeuil(a,poche,tk,dir,px));}
+function _palierAlerteLire(poche,tk,dir,px){D.prefs.dismissedAlerts=D.prefs.dismissedAlerts||{};ga().alerts.filter(z=>z.at&&!z.dismissed&&_memeSeuil(z,poche,tk,dir,px)).forEach(a=>{D.prefs.dismissedAlerts[a._k]=true;});}
 window._palierVoir=()=>{const n=_paliersNouveaux();D.prefs=D.prefs||{};D.prefs.palierVu=D.prefs.palierVu||{};
   n.forEach(o=>{D.prefs.palierVu[_palierCle(o.x,o.r)]=Date.now();});
   saveLocal();goAlertes();save();};/* v353 (Simulateur) : gt("alerts") ouvrait une page VIDE, cet onglet n'existe plus */
 window._palierMasquer=()=>{const n=_paliersNouveaux();D.prefs=D.prefs||{};D.prefs.palierVu=D.prefs.palierVu||{};
-  n.forEach(o=>{D.prefs.palierVu[_palierCle(o.x,o.r)]=Date.now();});save();R();};
+  n.forEach(o=>{D.prefs.palierVu[_palierCle(o.x,o.r)]=Date.now();_palierAlerteLire(o.x.poche,o.x.ticker,"up",o.r.px);});save();R();};
 function _palierBandeau(){
   const n=_paliersNouveaux();
   if(!n.length)return "";
@@ -9933,15 +10057,15 @@ function _achatDivergence(poche,tk){const rows=_achatRows(poche,tk);if(!rows.len
   return (Math.abs(seuil-px)<0.0001)?null:{seuil:seuil,plan:px};}
 // v258 : la marque « vu » garde la clé où le plan est rangé (un palier déjà vu ne réapparaît pas).
 function _achatCle(poche,tk,r){return "A:"+(poche?_pkPal(poche,tk):(_cleSuivi(tk)||_pkPal("",_symSuivi(tk))))+"@"+r.px;}
-function _achatNouveaux(){const vus=(D.prefs&&D.prefs.achatVu)||{};const out=[];
+function _achatNouveaux(){const vus=(D.prefs&&D.prefs.achatVu)||{};const out=[];const lu=_palierAlerteLue();/* v354 2a */
   Object.keys((D.prefs&&D.prefs.achat)||{}).forEach(cle=>{const d=_achatCleSplit(cle);
-    _achatAtteints(d.poche,d.tk).forEach(r=>{if(!vus[_achatCle(d.poche,d.tk,r)])out.push({poche:d.poche,tk:d.tk,r:r});});});
+    _achatAtteints(d.poche,d.tk).forEach(r=>{if(!vus[_achatCle(d.poche,d.tk,r)]&&!lu(d.poche,d.tk,"down",r.px))out.push({poche:d.poche,tk:d.tk,r:r});});});
   return out;}
 window._achatVoir=()=>{const n=_achatNouveaux();D.prefs=D.prefs||{};D.prefs.achatVu=D.prefs.achatVu||{};
   n.forEach(o=>{D.prefs.achatVu[_achatCle(o.poche,o.tk,o.r)]=Date.now();});
   saveLocal();goAlertes();save();};/* v353 (Simulateur) : gt("alerts") ouvrait une page VIDE, cet onglet n'existe plus */
 window._achatMasquer=()=>{const n=_achatNouveaux();D.prefs=D.prefs||{};D.prefs.achatVu=D.prefs.achatVu||{};
-  n.forEach(o=>{D.prefs.achatVu[_achatCle(o.poche,o.tk,o.r)]=Date.now();});save();R();};
+  n.forEach(o=>{D.prefs.achatVu[_achatCle(o.poche,o.tk,o.r)]=Date.now();_palierAlerteLire(o.poche,o.tk,"down",o.r.px);});save();R();};
 function _achatBandeau(){const n=_achatNouveaux();if(!n.length)return "";
   const t=n.length===1
     ? `${esc(n[0].poche?n[0].tk:_nomPlanHors(n[0].tk))} est descendu à ${vg(n[0].r.px,2)}\u00a0${esc(curSym(_tkCur(n[0].tk,n[0].poche)))}`
@@ -10166,8 +10290,19 @@ function _planInfosHtml(k,sym){const t=[];if(k.ecart!=null)t.push(`<span class="
   if(k.pruApres!=null)t.push(`<span class="plan-puce rose">PRU après : ${_fmtCours(k.pruApres)} ${esc(sym)}</span>`);return t.join("");}
 function _planDepartTxt(dep,sym){if(!dep)return "Titre non détenu : le PRU après ne compte que les paliers.";
   return `PRU de départ : ${dep.plusGrosse?"plus grosse ligne, ":"ligne "}${esc(dep.poche)} (${_fmtCours(dep.pru)} ${esc(sym)})`;}
+/* v354 4 (Yanis, 31/12) — « Ton échelle » en grand texte ou sur un écran très étroit : les étiquettes du dessin se chevauchaient (un SVG ne passe pas à la ligne).
+   Texte agrandi de plus de 15 %, ou dessin de moins de 240 px de large : le même contenu s'écrit en liste : même ordre, mêmes couleurs, des écarts proportionnels
+   aux prix. À la taille normale, le dessin ne change pas. */
+let _echArgs=null;
+function _echGrand(k,rows,unit,sym,mot){mot=mot||"actions";const M=[],un=(n,d)=>`${vg(n,n%1?d:0)}\u00a0${n>1?mot:mot.replace(/s$/,"")}`,px=v=>`${_fmtCours(v)}\u00a0${esc(sym)}`;
+  if(k.dep)M.push({v:k.dep.pru,n:"Ton PRU",d:un(k.dep.qty,2),cl:"pru"});if(k.c>0)M.push({v:k.c,n:"Cours",d:"maintenant",cl:"cours"});
+  k.F.forEach(f=>{if(f)M.push({v:f.px,n:`Palier ${f.i+1}`,d:unit==="amount"?`acheter pour ${fmt2_(f.mnt)}\u00a0${esc(sym)}`:`acheter ${un(f.act,2)}`,cl:"achat"});});
+  if(!M.length)return "";M.sort((a,b)=>b.v-a.v);const e=(M[0].v-M[M.length-1].v)||1;
+  return `<ul class="ech-liste">${M.map((m,i)=>`<li class="ech-l ${m.cl}"${i?` style="--ecart:${_nCss((M[i-1].v-m.v)/e,3)}"`:""}><span class="ech-l-txt"><b>${m.n}</b> <b class="mono">${px(m.v)}</b><span>${m.d}</span></span></li>`).join("")}</ul>`;}
+function _echelleAjuster(){try{const z=document.getElementById("acEchelle");if(!z||!_echArgs)return;const w=z.clientWidth;if(!(w>0))return;const fs=parseFloat(getComputedStyle(document.documentElement).fontSize)||16,g=fs>18.5||w<240;
+  if(g===!!z.querySelector(".ech-liste"))return;z.innerHTML=g?_echGrand(..._echArgs):_planEchelleSvg(..._echArgs);_espacesFines(z);_motsAjuster(z);}catch(e){}}
 // Échelle de prix (maquette B10) : PRU, cours et paliers sur un même axe vertical, du plus haut au plus bas.
-function _planEchelleSvg(k,rows,unit,sym,mot){const M=[];mot=mot||"actions";const W=314;
+function _planEchelleSvg(k,rows,unit,sym,mot){_echArgs=[k,rows,unit,sym,mot];/* v354 4 */const M=[];mot=mot||"actions";const W=314;
   if(k.dep)M.push({v:k.dep.pru,lib:`Ton PRU · ${_fmtCours(k.dep.pru)} ${sym}`,dr:`${vg(k.dep.qty,k.dep.qty%1?2:0)} ${k.dep.qty>1?mot:mot.replace(/s$/,"")}`,cl:"pru"});
   if(k.c>0)M.push({v:k.c,lib:`Cours · ${_fmtCours(k.c)} ${sym}`,dr:"maintenant",cl:"cours"});
   k.F.forEach(f=>{if(!f)return;M.push({v:f.px,lib:`Palier ${f.i+1} · ${_fmtCours(f.px)} ${sym}`,dr:unit==="amount"?`acheter pour ${fmt2_(f.mnt)} ${sym}`:`acheter ${vg(f.act,f.act%1?2:0)} ${f.act>1?mot:mot.replace(/s$/,"")}`,cl:"palier"});});
@@ -10226,7 +10361,7 @@ function _achatEditorHtml(poche,tk){
 function _planPeindre(){const t=document.getElementById("acTotal");if(!t||!achatTk)return;const o=_achatLireDOM(JSON.parse(JSON.stringify(_achatObj())));
   const dev=t.dataset.dev,sym=t.dataset.sym,k=_planCalcul(achatPoche,achatTk,o.rows,o.unit,dev);
   o.rows.forEach((r,i)=>{const e=document.getElementById("acInfo"+i);if(e)e.innerHTML=_planInfosHtml(k.paliers[i],sym);});
-  const ech=document.getElementById("acEchelle");if(ech)ech.innerHTML=_planEchelleSvg(k,o.rows,o.unit,sym,t.dataset.mot||undefined);}
+  const ech=document.getElementById("acEchelle");if(ech){ech.innerHTML=_planEchelleSvg(k,o.rows,o.unit,sym,t.dataset.mot||undefined);_echelleAjuster();}}
 function _convDormante(tk){
   const ts=_convTs(tk);
   // Pas de date enregistrée = on ne sait pas, donc on ne marque RIEN. Marquer « dormante » par
@@ -11466,14 +11601,14 @@ function _paintWorldMap(){
 function _fiscPhrase(name,f,tax){const po=D.poches[name]||{},T=TAUX_FISCAUX,t=_typeEnveloppe(name).type,P=x=>_pctTaux(x),pl=po.pl||0;
   if(!(tax>0)&&_gainsTousInc(po.positions))return "gain non renseigné : impôt pas encore connu";
   if(f.base==="per"){const c=(D.prefs&&D.prefs.fiscCfg&&D.prefs.fiscCfg[name])||{};return `à la sortie en capital : impôt de ${P(c.tmi!=null?Number(c.tmi):30)} sur tes versements et de ${P(T.pfu)} sur le gain`;}
-  if(t==="objets"&&f.base==="valeur"){const L=po.positions||[],env=fiscDefault(name).rate===T.tmp,M=L.filter(x=>env||_estMetalFisc(name,x)),k=M.map(x=>(_metalDe(x)||{}).m),orAg=k.length&&k.every(m=>m==="XAU"||m==="XAG"),nomM=orAg?(k.every(m=>m==="XAU")?"l'or":k.every(m=>m==="XAG")?"l'argent":"l'or et l'argent"):"les métaux précieux",s5=_nfr(T.objetsSeuil,0,0)+"\u00a0€";/* un seuil de la loi ne se masque pas */
+  if(t==="objets"&&f.base==="valeur"&&!_tauxChoisi(name)){const L=po.positions||[],env=fiscDefault(name).rate===T.tmp,M=L.filter(x=>env||_estMetalFisc(name,x)),k=M.map(x=>(_metalDe(x)||{}).m),orAg=k.length&&k.every(m=>m==="XAU"||m==="XAG"),nomM=orAg?(k.every(m=>m==="XAU")?"l'or":k.every(m=>m==="XAG")?"l'argent":"l'or et l'argent"):"les métaux précieux",s5=_nfr(T.objetsSeuil,0,0)+"\u00a0€";/* un seuil de la loi ne se masque pas */
     if(M.length===L.length)return `taxe de ${P(T.tmp)} sur ${nomM}, sur la valeur de vente`;
     const o=`${P(T.objets)} sur les ${M.length?"autres ":""}objets de plus de ${s5}`;return M.length?`taxe de ${P(T.tmp)} sur ${nomM} et de ${o}`:tax>0?"taxe de "+o:`pas de taxe : aucun objet ne dépasse ${s5}`;}
   if(!(tax>0)&&f.base!=="valeur"){if(pl<-0.5)return `pas d'impôt : ${fmt_(Math.round(-pl))}\u00a0€ de perte si tu vendais aujourd'hui (avant impôt)`;if(pl>0.5&&_plRealiseFiscal(name)<0)return "pas d'impôt : tes pertes sur ventes compensent ton gain";}
-  if(f.base==="valeur")return `impôt de ${P(f.effRate)} sur la valeur de vente`;
+  const mien=_tauxChoisi(name)?" (ton taux)":"";/* v354 3 */if(f.base==="valeur")return `impôt de ${P(f.effRate)} sur la valeur de vente`+mien;
   if(t==="av")return (f.passedClock?`prélèvements sociaux de ${P(T.psAV)}, et impôt de ${P(T.avIR8)} au-delà de l'abattement`:`impôt de ${P(f.effRate)} sur le gain`)+" · estimation approximative";
   const soc=(t==="pee"||f.passedClock)&&f.effRate===T.ps?"prélèvements sociaux":"impôt";
-  return t==="pea"||t==="pea-pme"?`${soc} de ${P(f.effRate)}, calculé${soc==="impôt"?"":"s"} sur le gain de tout le plan`:`${soc} de ${P(f.effRate)} sur le gain`;}
+  return t==="pea"||t==="pea-pme"?`${soc} de ${P(f.effRate)}, calculé${soc==="impôt"?"":"s"} sur le gain de tout le plan`:`${soc} de ${P(f.effRate)} sur le gain`+mien;}
 /* Barre vers le seuil (5 ou 8 ans), pleine largeur sous la phrase, puis la date en toutes lettres. */
 function _fiscSeuil(name,f){if(!f.hasClock)return "";if(!f.hasDate)return `<button type="button" class="ana-lien" onclick="event.stopPropagation();editFisc('${escAttr(name)}')">Ajouter la date d'ouverture\u00a0›</button>`;
   const cfg=(D.prefs&&D.prefs.fiscCfg&&D.prefs.fiscCfg[name])||{},ouv=new Date(cfg.date||(f.clockField&&D.prefs&&D.prefs[f.clockField])||0),now=new Date(),tot=f.seuilDate-ouv,p=f.passedClock?100:(tot>0?Math.max(0,Math.min(100,(now-ouv)/tot*100)):0);
@@ -12092,8 +12227,8 @@ function _repartitionHtml(o){const btn=`<button type="button" class="ana-lien" o
   const secteurs=`<div class="card carte-secteurs">${_anTitre("Tes secteurs","",st>0?"Tes actions, sans les fonds ni les cryptos.":"Aucune action en direct pour l'instant : les fonds et les cryptos ne sont pas rangés par secteur.")}${st>0?`<div class="rep-corps">${_donutEnveloppes(o.sect.map((x,i)=>({nom:o.noms[x[0]]||x[0],v:x[1],col:cs[i]})),st,{nombre:o.nSect,lib:"secteur"+(o.nSect>1?"s":""),titre:"Secteurs"})}<div class="rep-legende">${o.sect.map((x,i)=>`<div class="rep-ligne"><span class="rep-carre" style="background:${cs[i]}"></span><span class="rep-nom">${esc(o.noms[x[0]]||x[0])}</span><span class="rep-pct">${vg(sp[i],0)}\u00a0%</span></div>`).join("")}</div></div>`:""}</div>`;
   const devises=`<div class="card">${_anTitre("Tes devises","",`Bourse, livrets et comptes : <b class="mono">${_eur(o.ct)}</b>.`)}${o.cdat.filter(x=>x[1]).sort((a,b)=>b[1]-a[1]).map(x=>{const p=x[1]/o.ct*100;return _anLigne({nom:esc(_nomDevise(x[0])),val:p>0&&p<.5?"moins de 1\u00a0%":`${vg(p,0)}\u00a0%`,barre:_anBarre(p),bas:_eur(x[1])});}).join("")}</div>`;
   return tete+(pas?"":cible)+lignes+secteurs+devises+(pas?cible:"");}
-function _anPage(t,sous,aide){return `<div class="tete-outil ana-page"><div class="ana-page-haut"><h1 class="titre-outil">${t}</h1>${aide||""}</div>${sous?`<span class="sous-outil">${sous}</span>`:""}</div>`;}
-function _anTitre(t,droite,intro){return `<div class="ana-tete"><h2 class="ana-titre">${t}</h2>${droite||""}</div>${intro?`<p class="ana-intro">${intro}</p>`:""}`;}
+function _anPage(t,sous,aide){return `<div class="tete-outil ana-page"><div class="ana-page-haut"><h1 class="titre-outil">${t}${aide?" "+aide:""}</h1></div>${sous?`<span class="sous-outil">${sous}</span>`:""}</div>`;}
+function _anTitre(t,droite,intro){if(droite&&droite.indexOf('<span class="aide-i"')===0){t+=" "+droite;droite="";}/* v354 2c : le « i » suit le dernier mot du titre */return `<div class="ana-tete"><h2 class="ana-titre">${t}</h2>${droite||""}</div>${intro?`<p class="ana-intro">${intro}</p>`:""}`;}
 /* p = remplissage en % ; o.cible = place du trait (en %) ; o.col = couleur ; o.atteint = seuil passé */
 function _anBarre(p,o){o=o||{};const n=x=>_nCss(Math.max(0,Math.min(100,x||0)),2);return `<div class="ana-barre${o.atteint?" atteinte":""}${o.cible!=null?" avec-trait":""}" aria-hidden="true"><div class="ana-barre-rempli${o.anim===false?"":" cv-grow"}" style="width:${n(p)}%${o.col?";background:"+o.col:""}"></div>${o.cible!=null?`<i class="ana-trait" style="left:${n(o.cible)}%"></i>`:""}</div>`;}
 /* nom entier à gauche, chiffre à droite, barre, puis une phrase simple (o.bas) et ce qui va à droite (o.droite) */
@@ -12120,18 +12255,20 @@ function _alerteLigne(a,o){o=o||{};const e=_alerteEtat(a),haut=e.haut,dv=curSym(
   const ouvrir=a.watch?`aOpen('${escAttr(a.sym||a.ticker)}','${escAttr(a.titre||"")}','${escAttr(curOf(a))}')`:`openTitre('${escAttr(a.ticker)}')`;
   const phrase=a.at?`${quoi} ${quoi==="cible d'achat"?"atteinte":"atteint"}${a.atHs?" hors séance":""} · ${esc(_alerteOu(a))}${o.palier?" · "+o.palier.part:""}`:(a.attente?esc(_alerteOu(a)):_wlReste(e))+(o.double&&!a.attente?" · "+esc(_alerteOu(a)):"");
   const code=_codeCourt(a),nom=_nomCourt(_nomActif(a.ticker,a.titre||a.ticker));
-  return _ligneCible({attr:a.at?` data-al="${esc(a._k)}"`:"",tk:code||nom,nom:code&&nom!==code?nom:"",clic:ouvrir,cours:a.attente?`<span class="wl-sous">cours en attente</span>`:`${_fmtCours(a.cours)}\u00a0${curSym(curOf(a))}`,
+  return _ligneCible({attr:(a.at?` data-al="${esc(a._k)}"`:"")+(o.palier?_palierAttr(o.palier):""),tk:code||nom,nom:code&&nom!==code?nom:"",clic:ouvrir,cours:a.attente?`<span class="wl-sous">cours en attente</span>`:`${_fmtCours(a.cours)}\u00a0${curSym(curOf(a))}`,
     cible:`<span class="wl-sous wl-cible">${haut?"objectif de vente":"cible d'achat"} ${_fmtCours(a.cibleVal)}\u00a0${dv}</span>`,menu:`_alerteMenu(${args})`,barre:!a.attente,hit:a.at,prog:e.prog,phrase,
     boutons:a.at?`<div class="ana-boutons"><button type="button" class="btn btn-s btn-sm" onclick="${ouvrir}">Voir le titre</button>${o.palier?`<button type="button" class="btn btn-s btn-sm" onclick="${o.palier.clic}">Voir le plan</button>`:""}${!a.dismissed||_alVisite.has(a._k)?`<button type="button" class="btn btn-s btn-sm al-vu" onclick="dismissAlert('${k}')">J'ai vu</button>`:""}</div>`:""});}
 /* Paliers des plans de vente et d'achat déjà atteints : [{poche,tk,x,dir,px,part,clic}] */
-function _paliersFaits(){const L=[];Object.entries(D.poches).forEach(([poche,p])=>p.positions.forEach(x0=>{const x=Object.assign({},x0,{poche});const o=_paliers(poche,x.ticker);_paliersAtteints(x).forEach(r=>L.push({poche,tk:x.ticker,x,dir:"up",px:r.px,dev:(o&&o.dev)||curOf(x),part:`ton plan prévoyait de vendre ${o&&o.unit==="qty"?`${vg(r.q,0)} ${_estCryptoTicker(x.ticker)?"unités":"titres"}`:`${vg(r.q,0)}\u00a0%`}`,clic:`openPlan('${escAttr(x.ticker)}','${escAttr(poche)}')`}));}));
-  Object.keys((D.prefs&&D.prefs.achat)||{}).forEach(cle=>{const d=_achatCleSplit(cle);_achatAtteints(d.poche,d.tk).forEach(r=>L.push({poche:d.poche,tk:d.tk,x:null,dir:"down",px:r.px,dev:_curPlan(d.poche,d.tk),part:`ton plan prévoyait d'acheter ${_achatPart(d.poche,d.tk,r)}`,clic:`openAchat('${escAttr(d.tk)}',null,'${escAttr(d.poche)}')`}));});return L;}
+function _paliersFaits(){const L=[];Object.entries(D.poches).forEach(([poche,p])=>p.positions.forEach(x0=>{const x=Object.assign({},x0,{poche});const o=_paliers(poche,x.ticker);_paliersAtteints(x).forEach(r=>L.push({poche,tk:x.ticker,x,dir:"up",px:r.px,dev:(o&&o.dev)||curOf(x),part:`ton plan prévoyait de vendre ${o&&o.unit==="qty"?`${vg(r.q,0)} ${_estCryptoTicker(x.ticker)?"unités":"titres"}`:`${vg(r.q,0)}\u00a0%`}`,clic:`openPlan('${escAttr(x.ticker)}','${escAttr(poche)}')`,cle:_palierCle(x,r),vu:"palierVu"}));}));
+  Object.keys((D.prefs&&D.prefs.achat)||{}).forEach(cle=>{const d=_achatCleSplit(cle);_achatAtteints(d.poche,d.tk).forEach(r=>L.push({poche:d.poche,tk:d.tk,x:null,dir:"down",px:r.px,dev:_curPlan(d.poche,d.tk),part:`ton plan prévoyait d'acheter ${_achatPart(d.poche,d.tk,r)}`,clic:`openAchat('${escAttr(d.tk)}',null,'${escAttr(d.poche)}')`,cle:_achatCle(d.poche,d.tk,r),vu:"achatVu"}));});return L;}
+function _palierAttr(r){return ` data-pal="${esc(r.vu+":"+r.cle)}"`;}/* v354 2a */
+function _paliersALire(){const p=D.prefs||{},lu=_palierAlerteLue();return _paliersFaits().filter(r=>!((p[r.vu]||{})[r.cle])&&!lu(r.poche,r.tk,r.dir,r.px));}
 function _palierLigne(r){const c=r.x?_coursPlan(r.x,_paliers(r.poche,r.tk)):_coursAchat(r.poche,r.tk),s=curSym(r.dev),nom=_nomCourt(r.poche?_tkNom(r.tk):_nomPlanHors(r.tk)),code=_codeCourt(r.x||{ticker:r.tk}),ouvrir=`openTitre('${escAttr(r.tk)}')`;
-  return _ligneCible({tk:code||nom,nom:code&&nom!==code?nom:"",clic:ouvrir,cours:c>0?`${_fmtCours(c)}\u00a0${s}`:"",cible:`<span class="wl-sous wl-cible">${r.dir==="up"?"palier de vente":"palier d'achat"} ${_fmtCours(r.px)}\u00a0${s}</span>`,barre:true,hit:true,phrase:`palier atteint${r.poche?" · "+esc(r.poche):""} · ${r.part}`,
+  return _ligneCible({attr:_palierAttr(r),tk:code||nom,nom:code&&nom!==code?nom:"",clic:ouvrir,cours:c>0?`${_fmtCours(c)}\u00a0${s}`:"",cible:`<span class="wl-sous wl-cible">${r.dir==="up"?"palier de vente":"palier d'achat"} ${_fmtCours(r.px)}\u00a0${s}</span>`,barre:true,hit:true,phrase:`palier atteint${r.poche?" · "+esc(r.poche):""} · ${r.part}`,
     boutons:`<div class="ana-boutons"><button type="button" class="btn btn-s btn-sm" onclick="${r.clic}">Voir le plan</button><button type="button" class="btn btn-s btn-sm" onclick="${ouvrir}">Voir le titre</button></div>`});}
 function _alertesHtml(){const d=ga(),R_=d.alerts.filter(a=>a.at),W=d.alerts.filter(a=>!a.at).map(a=>({a,d:a.attente?1e9:Math.abs(_alerteEtat(a).dist)})).sort((x,y)=>x.d-y.d).map(z=>z.a);
   const P=_paliersFaits();/* une cible recopiée d'un plan et son palier : une seule ligne */
-  const at=R_.map(a=>{const i=a.watch?-1:P.findIndex(r=>r.poche===a.poche&&r.tk===a.ticker&&r.dir===a.dir&&Math.abs(r.px-a.cibleVal)<1e-6);return _alerteLigne(a,{palier:i>=0?P.splice(i,1)[0]:null});}).concat(P.map(_palierLigne));
+  const at=R_.map(a=>{const i=P.findIndex(r=>_memeSeuil(a,r.poche,r.tk,r.dir,r.px));return _alerteLigne(a,{palier:i>=0?P.splice(i,1)[0]:null});}).concat(P.map(_palierLigne));
   const nb={};W.forEach(a=>{const k=a.ticker+a.dir;nb[k]=(nb[k]||0)+1;});const n=W.length,open=!_ciblesFermees;
   let h=`<div class="fade">`;
   if(at.length)h+=`<div class="card" id="alAtteinte">${_anTitre("Atteinte")}${at.join("")}</div>`;
@@ -12149,14 +12286,22 @@ window._alerteMenu=(poche,tk,dir,listId)=>{const lid=listId?String(listId).slice
 /* v353 2 — « vue » = la ligne atteinte a vraiment été à l'écran, au premier plan (ou « J'ai vu ») : le point et l'encart partent, la ligne reste */
 const _alVisite=new Set();let _alVuT=null;
 function _alertesVoir(){clearTimeout(_alVuT);if(window._alertesAuto===false)return;/* coupé dans le banc, comme _parcoursAuto */const ici=()=>tab==="analyse"&&anaSub==="alerts"&&!agendaOpen&&!anaView;if(!ici()){_alVisite.clear();return;}if(!document.getElementById("alAtteinte"))return;
-  _alVuT=setTimeout(()=>{if(!ici()||!D)return;const reste=ga().alerts.filter(a=>a.at&&!a.dismissed).map(a=>a._k);if(!reste.length)return;let n=0;
-    if(!document.hidden)document.querySelectorAll("#alAtteinte [data-al]").forEach(e=>{const k=e.dataset.al;if(!reste.includes(k))return;const b=e.getBoundingClientRect(),x=b.left+b.width/2;
-      if([.35,.65].every(f=>{const z=document.elementFromPoint(x,b.top+b.height*f);return z&&e.contains(z);})){D.prefs.dismissedAlerts[k]=true;_alVisite.add(k);n++;}});
+  _alVuT=setTimeout(()=>{if(!ici()||!D)return;const reste=ga().alerts.filter(a=>a.at&&!a.dismissed).map(a=>a._k),pal=_paliersALire().map(r=>r.vu+":"+r.cle);if(!reste.length&&!pal.length)return;let n=0;/* v354 2a : les paliers de plan se lisent comme les cibles */
+    if(!document.hidden)document.querySelectorAll("#alAtteinte [data-al],#alAtteinte [data-pal]").forEach(e=>{const k=e.dataset.al,q=e.dataset.pal;if(!reste.includes(k)&&!pal.includes(q))return;const b=e.getBoundingClientRect(),x=b.left+b.width/2;
+      if([.35,.65].every(f=>{const z=document.elementFromPoint(x,b.top+b.height*f);return z&&e.contains(z);})){if(reste.includes(k)){D.prefs.dismissedAlerts[k]=true;_alVisite.add(k);}if(pal.includes(q)){const i=q.indexOf(":"),v=q.slice(0,i);(D.prefs[v]=D.prefs[v]||{})[q.slice(i+1)]=Date.now();}n++;}});
     if(n){if(!_demo){saveLocal();if(currentUser){try{localStorage.setItem("pf-dirty-"+currentUser.id,"1");}catch(e){}pushToSupabase();}}R();}else _alertesVoir();},800);}
 /* Le point : les deux onglets l'annoncent aussi au lecteur d'écran */
-function _alertesDites(){const n=ga().nA;return n?`${n} cible${n>1?"s":""} atteinte${n>1?"s":""}`:"";}
-function _encartAtteintes(d){const L=d.alerts.filter(a=>a.at&&!a.dismissed);if(!L.length)return "";const noms=[...new Set(L.map(a=>_nomCourt(_nomActif(a.ticker,a.titre||a.ticker))))];
-  return `<button type="button" class="card ana-encart" onclick="setAnaSub('alerts');scrollTo(0,0)"><span class="bref-ico cloche">${_icoAn("cloche",22)}</span><span class="bref-txt"><span class="bref-fort">${L.length>1?`${L.length} cibles atteintes`:`Cible atteinte : ${esc(noms[0])}`}</span><span class="bref-sous">${L.length>1?esc(noms.slice(0,3).join(", "))+(noms.length>3?` et ${noms.length-3} autre${noms.length>4?"s":""}`:""):`${_fmtCours(L[0].coursHs>0&&L[0].atHs?L[0].coursHs:L[0].cours)}\u00a0${curSym(L[0].coursHs>0&&L[0].atHs?(L[0].devAlerte||curOf(L[0])):curOf(L[0]))}`}\u00a0· voir mes alertes</span></span><span class="bref-chevron">${_icoAn("chevron",20)}</span></button>`;}
+function _alertesDites(){const q=_aLire(ga()),n=q.L.length,m=q.P.length;return [n?`${n} cible${n>1?"s":""} atteinte${n>1?"s":""}`:"",m?`${m} palier${m>1?"s":""} de plan atteint${m>1?"s":""}`:""].filter(Boolean).join(", ");}/* v354 2a : un palier pas lu a aussi son point */
+/* L'encart nomme aussi les paliers de plan (v354 2a) : comptés une seule fois s'ils sont aussi une cible, et « Voir le plan » y mène */
+function _aLire(d){const L=d.alerts.filter(a=>a.at&&!a.dismissed),PL=_paliersALire();return {L,PL,P:PL.filter(r=>!L.some(a=>_memeSeuil(a,r.poche,r.tk,r.dir,r.px)))};}
+function _encartAtteintes(d){const {L,PL,P}=_aLire(d);if(!L.length&&!P.length)return "";
+  const nomP=r=>_nomCourt(r.poche?_tkNom(r.tk):_nomPlanHors(r.tk)),noms=[...new Set(L.map(a=>_nomCourt(_nomActif(a.ticker,a.titre||a.ticker))).concat(P.map(nomP)))],N=L.length+P.length;
+  const seul=L[0]?`${_fmtCours(L[0].coursHs>0&&L[0].atHs?L[0].coursHs:L[0].cours)}\u00a0${curSym(L[0].coursHs>0&&L[0].atHs?(L[0].devAlerte||curOf(L[0])):curOf(L[0]))}`:`${_fmtCours(P[0].px)}\u00a0${curSym(P[0].dev)}`;
+  const quoi=!P.length?`${N} cibles atteintes`:!L.length?`${N} paliers de plan atteints`:`${L.length} cible${L.length>1?"s":""} et ${P.length} palier${P.length>1?"s":""} de plan atteints`;
+  const b=`<span class="bref-ico cloche">${_icoAn("cloche",22)}</span><span class="bref-txt"><span class="bref-fort">${N>1?quoi:`${L.length?"Cible atteinte":"Palier de plan atteint"} : ${esc(noms[0])}`}</span><span class="bref-sous">${N>1?esc(noms.slice(0,3).join(", "))+(noms.length>3?` et ${noms.length-3} autre${noms.length>4?"s":""}`:""):seul}\u00a0· voir mes alertes</span></span><span class="bref-chevron">${_icoAn("chevron",20)}</span></button>`,o=`onclick="setAnaSub('alerts');scrollTo(0,0)">`;
+  if(!PL.length)return `<button type="button" class="card ana-encart" ${o}${b}`;
+  const r=PL[0],tous=[...new Set(PL.map(nomP))];
+  return `<div class="card ana-encart-boite"><button type="button" class="ana-encart" ${o}${b}<button type="button" class="ana-encart-plan" onclick="${PL.length>1?"setAnaSub('alerts');scrollTo(0,0)":r.clic}"><span>${PL.length>1?`${esc(tous.slice(0,3).join(", "))}${tous.length>3?` et ${tous.length-3} autre${tous.length>4?"s":""}`:""} : ${PL.length} paliers de tes plans`:`${esc(nomP(r))} à ${_fmtCours(r.px)}\u00a0${curSym(r.dev)} : ${r.part}`}</span><b>${PL.length>1?"Voir les plans":"Voir le plan"}</b></button></div>`;}
 window._wlOptions=id=>{sm(`<h3 class="titre-feuille">Options de la liste</h3><div class="liste-choix"><button type="button" class="ligne-choix" onclick="cm();renameWatchList('${escAttr(id)}')"><span class="lc-nom">Renommer la liste</span></button><button type="button" class="ligne-choix" onclick="cm();delWatchList('${escAttr(id)}')"><span class="lc-nom">Supprimer la liste</span></button></div><button class="btn-x" onclick="cm()">✕</button>`);};
 window.newWatchList=()=>{_wlPour=null;sm(`<div style="display:flex;justify-content:space-between;margin-bottom:14px"><h3 style="font-size:var(--fs-sous-titre);font-weight:700">Nouvelle liste</h3><button class="btn-x" onclick="cm()">✕</button></div><div class="field"><label>Nom</label><input id="wlName" autocomplete="off" onkeydown="if(event.key==='Enter'){event.preventDefault();saveNewWatchList();}"></div><button class="btn btn-p" onclick="saveNewWatchList()">Créer</button>`);setTimeout(()=>{const e=document.getElementById("wlName");if(e)e.focus();},50);};
 /* TRAD-WL-DEBUT — à supprimer après le nettoyage des données (prévu après le passage à Supabase Pro).
@@ -12524,7 +12669,7 @@ function _demoDonnees(){const t=Date.now(),J_=86400000;const P_=(titre,ticker,qt
       notes:{AI:"Des gaz utiles aux usines et aux hôpitaux : un métier que je comprends. J'y crois pour longtemps, et je garde cette ligne sans la surveiller tous les jours.",
         MC:"Des marques que je vois partout. Je pense que l'envie de beaux objets ne disparaîtra pas, même si certaines années seront moins bonnes. J'aimerais en avoir un peu plus.",
         TTE:"Pétrole et gaz aujourd'hui, davantage d'électricité demain : c'est ce que j'espère. J'aime recevoir un dividende, mais je ne veux pas dépasser cette part.",
-        CW8:"Des centaines d'entreprises en une seule ligne : le socle de mon épargne, que je garde au moins 15 ans.",
+        CW8:"Des centaines d'entreprises en une seule ligne : le socle de mon épargne, que je garde au moins quinze ans.",
         BTC:"Une petite part dans un actif rare, que j'accepte de voir beaucoup bouger. Je n'en rachète pas : cette part me suffit.",
         VDEMOFE:"L'argent que je ne veux pas voir bouger. Il servira peut-être à l'apport de mon futur logement.",
         VDEMOFA:"La partie plus vivante de mon contrat. Elle peut baisser, alors je lui laisse du temps.",
@@ -13138,12 +13283,12 @@ window.manageFams=gerer;
 window.editPocheGoal=(name)=>{const g=(D.prefs&&D.prefs.pocheGoals&&D.prefs.pocheGoals[name])||"";sm(`<div style="display:flex;justify-content:space-between;margin-bottom:12px"><h3 style="font-size:var(--fs-sous-titre);font-weight:700">Objectif \u2014 ${esc(name)}</h3><button class="btn-x" onclick="cm()">\u2715</button></div><p style="font-size:var(--fs-petit);color:var(--dim);margin-bottom:12px">Montant cible pour cette enveloppe.</p><div class="field"><label>Objectif (\u20ac)</label><input id="pgIn" inputmode="decimal" value="${g}" style="width:100%;background:var(--inp);border:1px solid var(--bdr);border-radius:var(--r-moyen);padding:9px;color:var(--txt);font-family:inherit"></div><div style="display:flex;gap:8px;margin-top:8px"><button class="btn btn-p" style="flex:1" onclick="savePocheGoal('${escAttr(name)}')">Enregistrer</button>${g?`<button class="btn btn-s" onclick="clearPocheGoal('${escAttr(name)}')">Retirer</button>`:""}</div>`);};
 window.savePocheGoal=(name)=>{const v=pn((document.getElementById("pgIn")||{}).value);if(!D.prefs)D.prefs={};if(!D.prefs.pocheGoals)D.prefs.pocheGoals={};if(v>0)D.prefs.pocheGoals[name]=v;else delete D.prefs.pocheGoals[name];cm();save();};
 window.clearPocheGoal=(name)=>{if(D.prefs&&D.prefs.pocheGoals)delete D.prefs.pocheGoals[name];cm();save();};
-window.editFisc=(name)=>{const cfg=(D.prefs&&D.prefs.fiscCfg&&D.prefs.fiscCfg[name])||{};const def=fiscDefault(name);const f=fiscFor(name);let body;if(def.base==="per"){const tmi=cfg.tmi!=null?cfg.tmi:30;body=`<p class="ana-intro">Sortie en capital : les versements (déduits à l'entrée) sont imposés à ton taux marginal, les gains au PFU (${_pctTaux(TAUX_FISCAUX.pfu)}).</p><div class="field"><label>Ton taux marginal d'imposition (TMI)</label><select id="fi_tmi">${[0,11,30,41,45].map(v=>`<option value="${v}"${Number(tmi)===v?" selected":""}>${v}\u00a0%</option>`).join("")}</select></div>`;}else if(def.clock){const dateDef=cfg.date||(D.prefs&&D.prefs[def.clockField])||"";body=`<p class="ana-intro">Taux automatique : <b>${_pctTaux(def.rate)}</b> avant ${def.clock} ans, <b>${_pctTaux(def.afterRate)}</b> après. Renseigne juste la date d'ouverture.</p><div class="field"><label>Date d'ouverture</label><input id="fi_date" type="date" value="${dateDef}"></div>${_typeEnveloppe(name).type==="av"?`<div class="field"><label for="fi_foyer">Ton foyer fiscal (facultatif)</label><select id="fi_foyer"><option value=""${(D.prefs&&D.prefs.foyerFiscal)!=="couple"?" selected":""}>Seul·e : 4\u00a0600\u00a0€ par an</option><option value="couple"${(D.prefs&&D.prefs.foyerFiscal)==="couple"?" selected":""}>En couple : 9\u00a0200\u00a0€ par an</option></select><p style="font-size:var(--fs-petit);color:var(--dim);margin-top:6px;line-height:1.5">Après 8 ans, cette part du gain ne paie pas l'impôt de chaque année. Elle est commune à tous tes contrats d'assurance vie. En couple : si vous êtes imposés ensemble.</p></div>`:""}`;}else{body=`<p class="ana-intro">Réglage de l'app : <b>${f.label}</b>. Change-le si besoin.</p><div class="field"><label for="fi_rate">Taux d'impôt (%)</label><input id="fi_rate" inputmode="decimal" value="${String(cfg.rate!=null?cfg.rate:f.effRate).replace(".",",")}"></div><div class="field"><label for="fi_base">Calculé sur</label><select id="fi_base"><option value="gain" ${f.base!=="valeur"?"selected":""}>le gain</option><option value="valeur" ${f.base==="valeur"?"selected":""}>la valeur de vente</option></select></div><p class="ana-intro">Taux courants</p><div class="ana-boutons fisc-taux">${[["pfu","Impôt forfaitaire "+_pctTaux(TAUX_FISCAUX.pfu)],["social","Prélèvements sociaux "+_pctTaux(TAUX_FISCAUX.ps)],["tmp","Métaux, sur la vente "+_pctTaux(TAUX_FISCAUX.tmp)],["metalpv","Métaux, sur le gain "+_pctTaux(TAUX_FISCAUX.metauxPV)]].map(z=>`<button type="button" class="choix" onclick="fiscPreset('${z[0]}')">${z[1]}</button>`).join("")}</div>`;}sm(`<div style="display:flex;justify-content:space-between;margin-bottom:12px"><h3 style="font-size:var(--fs-sous-titre);font-weight:700">Impôt : ${esc(name)}</h3><button class="btn-x" onclick="cm()">✕</button></div>${body}<button class="btn btn-p" style="width:100%;margin-top:14px" onclick="saveFisc('${escAttr(name)}')">Enregistrer</button><button class="btn btn-s" style="width:100%;margin-top:8px" onclick="resetFisc('${escAttr(name)}')">Remettre le réglage de l'app</button>`);};
-window.fiscPreset=(kind)=>{const r=document.getElementById("fi_rate"),b=document.getElementById("fi_base");if(!r||!b)return;const _v=x=>String(x).replace(".",",");/* v345 V7 : virgule */if(kind==="pfu"){r.value=_v(TAUX_FISCAUX.pfu);b.value="gain";}else if(kind==="social"){r.value=_v(TAUX_FISCAUX.ps);b.value="gain";}else if(kind==="tmp"){r.value="11,5";b.value="valeur";}else if(kind==="metalpv"){r.value=_v(TAUX_FISCAUX.metauxPV);b.value="gain";}};
-window.saveFisc=(name)=>{if(!D.prefs)D.prefs={};if(!D.prefs.fiscCfg)D.prefs.fiscCfg={};const def=fiscDefault(name);if(def.base==="per"){D.prefs.fiscCfg[name]={tmi:Number((document.getElementById("fi_tmi")||{}).value||30)};}else if(def.clock){const date=(document.getElementById("fi_date")||{}).value;if(date)D.prefs.fiscCfg[name]={date};else delete D.prefs.fiscCfg[name];const fo=document.getElementById("fi_foyer");if(fo){if(fo.value==="couple")D.prefs.foyerFiscal="couple";else delete D.prefs.foyerFiscal;}/* v343 */}else{const _rt=String((document.getElementById("fi_rate")||{}).value||"").trim(),rate=pn(_rt);if(!/\d/.test(_rt)||!(rate>=0&&rate<=100))return _posErrAfficher([["fi_rate","Écris un taux entre 0 et 100."]]);const base=(document.getElementById("fi_base")||{}).value;D.prefs.fiscCfg[name]={rate,base};}cm();save();};
+window.editFisc=(name)=>{const cfg=(D.prefs&&D.prefs.fiscCfg&&D.prefs.fiscCfg[name])||{};const def=fiscDefault(name);const f=fiscFor(name),mien=_tauxChoisi(name);let body;if(def.base==="per"){const tmi=cfg.tmi!=null?cfg.tmi:30;body=`<p class="ana-intro">Sortie en capital : les versements (déduits à l'entrée) sont imposés à ton taux marginal, les gains au PFU (${_pctTaux(TAUX_FISCAUX.pfu)}).</p><div class="field"><label>Ton taux marginal d'imposition (TMI)</label><select id="fi_tmi">${[0,11,30,41,45].map(v=>`<option value="${v}"${Number(tmi)===v?" selected":""}>${v}\u00a0%</option>`).join("")}</select></div>`;}else if(def.clock){const dateDef=cfg.date||(D.prefs&&D.prefs[def.clockField])||"";body=`<p class="ana-intro">Taux automatique : <b>${_pctTaux(def.rate)}</b> avant ${def.clock} ans, <b>${_pctTaux(def.afterRate)}</b> après. Renseigne juste la date d'ouverture.</p><div class="field"><label>Date d'ouverture</label><input id="fi_date" type="date" value="${dateDef}"></div>${_typeEnveloppe(name).type==="av"?`<div class="field"><label for="fi_foyer">Ton foyer fiscal (facultatif)</label><select id="fi_foyer"><option value=""${(D.prefs&&D.prefs.foyerFiscal)!=="couple"?" selected":""}>Seul·e : 4\u00a0600\u00a0€ par an</option><option value="couple"${(D.prefs&&D.prefs.foyerFiscal)==="couple"?" selected":""}>En couple : 9\u00a0200\u00a0€ par an</option></select><p style="font-size:var(--fs-petit);color:var(--dim);margin-top:6px;line-height:1.5">Après 8 ans, cette part du gain ne paie pas l'impôt de chaque année. Elle est commune à tous tes contrats d'assurance vie. En couple : si vous êtes imposés ensemble.</p></div>`:""}`;}else{body=`<p class="ana-intro">Réglage de l'app : <b>${f.label}</b>. ${_tauxChoisi(name)?`Ton taux le remplace : <b>${_pctTaux(f.effRate)}</b> sur ${f.base==="valeur"?"la valeur de vente":"le gain"}.`:"Change-le si besoin."}</p><div class="field"><label for="fi_rate">Taux d'impôt (%)</label><input id="fi_rate" inputmode="decimal" oninput="this.dataset.touche=1" value="${String(mien?f.effRate:def.rate).replace(".",",")}"></div><div class="field"><label for="fi_base">Calculé sur</label><select id="fi_base" onchange="document.getElementById('fi_rate').dataset.touche=1"><option value="gain" ${(mien?f:def).base!=="valeur"?"selected":""}>le gain</option><option value="valeur" ${(mien?f:def).base==="valeur"?"selected":""}>la valeur de vente</option></select></div><p class="ana-intro">Taux courants</p><div class="ana-boutons fisc-taux">${[["pfu","Impôt forfaitaire "+_pctTaux(TAUX_FISCAUX.pfu)],["social","Prélèvements sociaux "+_pctTaux(TAUX_FISCAUX.ps)],["tmp","Métaux, sur la vente "+_pctTaux(TAUX_FISCAUX.tmp)],["metalpv","Métaux, sur le gain "+_pctTaux(TAUX_FISCAUX.metauxPV)]].map(z=>`<button type="button" class="choix" onclick="fiscPreset('${z[0]}')">${z[1]}</button>`).join("")}</div>`;}sm(`<div style="display:flex;justify-content:space-between;margin-bottom:12px"><h3 style="font-size:var(--fs-sous-titre);font-weight:700">Impôt : ${esc(name)}</h3><button class="btn-x" onclick="cm()">✕</button></div>${body}<button class="btn btn-p" style="width:100%;margin-top:14px" onclick="saveFisc('${escAttr(name)}')">Enregistrer</button><button class="btn btn-s" style="width:100%;margin-top:8px" onclick="resetFisc('${escAttr(name)}')">Remettre le réglage de l'app</button>`);};
+window.fiscPreset=(kind)=>{const r=document.getElementById("fi_rate"),b=document.getElementById("fi_base");if(!r||!b)return;r.dataset.touche=1;const _v=x=>String(x).replace(".",",");/* v345 V7 : virgule */if(kind==="pfu"){r.value=_v(TAUX_FISCAUX.pfu);b.value="gain";}else if(kind==="social"){r.value=_v(TAUX_FISCAUX.ps);b.value="gain";}else if(kind==="tmp"){r.value="11,5";b.value="valeur";}else if(kind==="metalpv"){r.value=_v(TAUX_FISCAUX.metauxPV);b.value="gain";}};
+window.saveFisc=(name)=>{if(!D.prefs)D.prefs={};if(!D.prefs.fiscCfg)D.prefs.fiscCfg={};const def=fiscDefault(name);if(def.base==="per"){D.prefs.fiscCfg[name]={tmi:Number((document.getElementById("fi_tmi")||{}).value||30)};}else if(def.clock){const date=(document.getElementById("fi_date")||{}).value;if(date)D.prefs.fiscCfg[name]={date};else delete D.prefs.fiscCfg[name];const fo=document.getElementById("fi_foyer");if(fo){if(fo.value==="couple")D.prefs.foyerFiscal="couple";else delete D.prefs.foyerFiscal;}/* v343 */}else{const _rt=String((document.getElementById("fi_rate")||{}).value||"").trim(),rate=pn(_rt);if(!/\d/.test(_rt)||!(rate>=0&&rate<=100))return _posErrAfficher([["fi_rate","Écris un taux entre 0 et 100."]]);const base=(document.getElementById("fi_base")||{}).value;const touche=(document.getElementById("fi_rate").dataset||{}).touche||_tauxChoisi(name);if(rate===def.rate&&base===def.base&&!(touche&&_typeEnveloppe(name).type==="objets"))delete D.prefs.fiscCfg[name];/* le réglage de l'app : rien à retenir */else D.prefs.fiscCfg[name]={rate,base,choisi:true};}cm();save();};
 window.resetFisc=(name)=>{if(D.prefs&&D.prefs.fiscCfg)delete D.prefs.fiscCfg[name];cm();save();};
 window.addHistPoint=()=>{sm(`<div style="display:flex;justify-content:space-between;margin-bottom:12px"><h3 style="font-size:var(--fs-sous-titre);font-weight:700">Ajouter une valeur passée</h3><button class="btn-x" onclick="cm()">✕</button></div><p class="ana-intro">Ce que valait ton portefeuille à une date passée : elle s'ajoute à la courbe « Valeur ». Tes pourcentages, eux, partent des relevés de l'app.</p><div class="field"><label for="hp_date">Date</label><input id="hp_date" type="date"></div><div class="field"><label for="hp_val">Valeur totale (€)</label><input id="hp_val" inputmode="decimal"></div><div class="field"><label>Argent investi à cette date (€, facultatif)</label><input id="hp_inv" inputmode="decimal"></div><button class="btn btn-p" style="margin-top:6px" onclick="saveHistPoint()">Ajouter</button>`);};
-window.saveHistPoint=()=>{const dt=(document.getElementById("hp_date")||{}).value;const v=pn((document.getElementById("hp_val")||{}).value);const invRaw=(document.getElementById("hp_inv")||{}).value;const inv=invRaw?pn(invRaw):v;const t=new Date(dt||"").getTime(),E=[];if(!(t>0))E.push(["hp_date","Indique une date."]);else if(t>Date.now())E.push(["hp_date","Choisis une date passée."]);else if(H.some(x=>Math.abs(x.t-t)<86400000))E.push(["hp_date","Il y a déjà une valeur à cette date."]);if(!(v>0))E.push(["hp_val","Indique une valeur."]);if(E.length)return _posErrAfficher(E);H.push({t,v:Math.round(v),inv:Math.round(inv),pl:Math.round(v-inv),h:"00:00",env:{},manual:true});H.sort((a,b)=>a.t-b.t);cm();_evolVue="valeur";htf="tout";aEnvSel="tout";save();toast(_passeVisible("tout")?"Valeur ajoutée à ta courbe.":"Valeur gardée : elle se voit quand toutes tes enveloppes comptent.");};
+window.saveHistPoint=()=>{const dt=(document.getElementById("hp_date")||{}).value;const v=pn((document.getElementById("hp_val")||{}).value);const invRaw=(document.getElementById("hp_inv")||{}).value;const inv=invRaw?pn(invRaw):v;const t=new Date(dt||"").getTime(),E=[];if(!(t>0))E.push(["hp_date","Indique une date."]);else if(t>Date.now())E.push(["hp_date","Choisis une date passée."]);else if(H.some(x=>!(x.mv&&!x.env)&&Math.abs(x.t-t)<86400000))E.push(["hp_date","Il y a déjà une valeur à cette date."]);if(!(v>0))E.push(["hp_val","Indique une valeur."]);if(E.length)return _posErrAfficher(E);H.push({t,v:Math.round(v),inv:Math.round(inv),pl:Math.round(v-inv),h:"00:00",env:{},manual:true});H.sort((a,b)=>a.t-b.t);cm();_evolVue="valeur";htf="tout";aEnvSel="tout";save();toast(_passeVisible("tout")?"Valeur ajoutée à ta courbe.":"Valeur gardée : elle se voit quand toutes tes enveloppes comptent.");};
 window.showNote=(tk)=>{const n=(D.prefs&&D.prefs.notes&&D.prefs.notes[tk])||"";sm(`<div style="display:flex;justify-content:space-between;margin-bottom:12px"><h3 style="font-size:var(--fs-sous-titre);font-weight:700">✎ ${_codeTitre(_tkVu(tk))}</h3><button class="btn-x" onclick="cm()">✕</button></div><div style="font-size:var(--fs-corps);line-height:1.55;color:var(--txt);white-space:pre-wrap">${esc(n)||'<span style="color:var(--mut)">Aucune note.</span>'}</div>`);};
 window.togglePriv=()=>{if(!D.prefs)D.prefs={};D.prefs.privacyMode=!D.prefs.privacyMode;R();save();};
 window.setHtf=v=>{htf=v;R()};
