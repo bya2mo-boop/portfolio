@@ -4,25 +4,151 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>Politique de confidentialité · Convicto</title>
+<title>Confidentialité · Convicto</title>
 <style>
 @font-face{font-family:"Poppins";font-weight:400;font-display:swap;src:url(fonts/poppins-400-latin.woff2) format("woff2")}
 @font-face{font-family:"Poppins";font-weight:600;font-display:swap;src:url(fonts/poppins-600-latin.woff2) format("woff2")}
-/* couleurs de la charte : navy, blanc, émeraude foncé (texte des liens) */
-:root{--navy:#003d43;--blanc:#ffffff;--emeraude-fonce:#007a6c;}
-body{margin:0;background:var(--blanc);color:var(--navy);font-family:"Poppins",system-ui,sans-serif;line-height:1.6;}
-main{max-width:640px;margin:0 auto;padding:max(32px,env(safe-area-inset-top)) 20px 48px;}
-.provisoire{display:inline-block;padding:4px 12px;border-radius:999px;border:1.5px solid var(--navy);font-weight:600;font-size:14px;}
-h1{font-weight:400;font-size:30px;line-height:1.2;margin:16px 0 12px;}
+@font-face{font-family:"Diamond Grotesk";font-weight:400;font-display:swap;src:url(fonts/DiamondGrotesk-VF.ttf) format("truetype")}
+:root{--navy:#003d43;--blanc:#ffffff;--emeraude-fonce:#007a6c;--emeraude-pale:#d4f6ef;--gris:#4a6a6e;--gris-pale:#eef1f6;--corail:#ff7468;--baisse-fond:#fdeee9;}
+body{margin:0;background:var(--blanc);color:var(--navy);font-family:"Poppins",system-ui,sans-serif;font-size:16px;line-height:1.6;}
+main{max-width:680px;margin:0 auto;padding:max(28px,env(safe-area-inset-top)) 20px max(48px,env(safe-area-inset-bottom));}
+.retour{display:inline-block;margin-bottom:18px;font-weight:600;color:var(--emeraude-fonce);text-decoration:none;}
+h1{font-family:"Diamond Grotesk","Poppins",sans-serif;font-weight:400;font-size:32px;line-height:1.15;margin:0 0 6px;}
+.maj{color:var(--gris);font-size:14px;margin:0 0 22px;}
+h2{font-size:19px;font-weight:600;margin:30px 0 8px;}
+h3{font-size:16px;font-weight:600;margin:18px 0 4px;}
+p,li{margin:0 0 10px;}
+ul{padding-left:20px;margin:0 0 12px;}
 a{color:var(--emeraude-fonce);font-weight:600;}
+.bref{background:var(--emeraude-pale);border-radius:16px;padding:16px 18px;margin:0 0 8px;}
+.bref p{margin:0 0 6px;font-weight:600;}
+.bref ul{margin:0;}
+table{width:100%;border-collapse:collapse;margin:8px 0 14px;font-size:14px;}
+th,td{text-align:left;vertical-align:top;padding:8px 6px;border-bottom:1px solid var(--gris-pale);}
+th{font-weight:600;}
+.a-remplir{background:var(--baisse-fond);border:1.5px dashed var(--corail);border-radius:6px;padding:0 6px;font-weight:600;color:var(--navy);}
+.note{color:var(--gris);font-size:14px;}
+@media (max-width:600px){table,tbody,tr,td{display:block;width:auto;}tr:first-child{display:none;}tr{border-bottom:1px solid var(--gris-pale);padding:8px 0;}td{border:0;padding:2px 0;}td[data-l]::before{content:attr(data-l) " : ";font-weight:600;}td:first-child{font-weight:600;}td:first-child::before{content:"";}}
+code{word-break:break-all;}
+footer{margin-top:36px;padding-top:16px;border-top:1px solid var(--gris-pale);font-size:14px;color:var(--gris);}
 </style>
 </head>
 <body>
 <main>
-<span class="provisoire">Page provisoire</span>
-<h1>Politique de confidentialité</h1>
-<p>La politique de confidentialité de Convicto sera publiée sur cette page avant l'ouverture de la bêta.</p>
+<a class="retour" href="./">‹ Revenir à Convicto</a>
+<h1>Confidentialité</h1>
+<p class="maj">Mise à jour le 1er janvier 2027</p>
+
+<div class="bref">
+<p>En bref</p>
+<ul>
+<li>Convicto garde ton adresse e-mail et ce que tu y écris toi-même : tes placements, tes convictions, tes réglages.</li>
+<li>Aucune publicité, aucune revente, aucun accès à tes comptes bancaires.</li>
+<li>Tu peux tout exporter ou tout supprimer toi-même, dans les Paramètres.</li>
+<li>Aucun outil de mesure d'audience ni de suivi des plantages n'est actif aujourd'hui.</li>
+</ul>
+</div>
+
+<h2>1. Qui s'occupe de tes données</h2>
+<p>Le responsable du traitement est Yanis Boukria, qui édite Convicto (voir les <a href="conditions.html#mentions">mentions légales</a>).</p>
+<p>Pour toute question sur tes données : <a href="mailto:contact@convicto.app">contact@convicto.app</a>.</p>
+
+<h2>2. Les données que Convicto garde</h2>
+<h3>Ton compte</h3>
+<ul>
+<li>Ton adresse e-mail.</li>
+<li>Ton mot de passe, <b>chiffré</b> : Convicto ne le voit jamais en clair.</li>
+<li>Les informations techniques gardées pour tout compte : date de création, dernières connexions.</li>
+</ul>
+<h3>Tes placements</h3>
+<p>Ce que tu saisis toi-même :</p>
+<ul>
+<li>tes enveloppes (PEA, compte-titres, assurance vie…) et leur date d'ouverture si tu l'indiques ;</li>
+<li>tes titres, quantités, prix d'achat, ventes et dividendes ;</li>
+<li>tes livrets et comptes, tes biens immobiliers et leurs crédits, tes objets de valeur ;</li>
+<li>l'historique de la valeur de ton patrimoine ;</li>
+<li>ton budget, si tu le remplis (salaire, charges, crédits).</li>
+</ul>
+<h3>Tes convictions</h3>
+<p>Tes convictions, tes notes, tes listes, tes plans et tes alertes.</p>
+<h3>Tes préférences</h3>
+<p>Tes réglages d'affichage.</p>
+<h3>Tes signalements</h3>
+<p>Si tu signales un problème : ton message, ton adresse e-mail, ton modèle d'appareil, la version de l'app et la capture que tu choisis de joindre. Ces messages sont gardés 12 mois au plus.</p>
+<h3>Ce que Convicto ne demande pas</h3>
+<p>Ni ton nom, ni ton adresse postale, ni ton numéro de téléphone, ni tes identifiants bancaires. Convicto ne se connecte à aucune banque et ne passe aucun ordre.</p>
+
+<h2>3. Pourquoi</h2>
+<ul>
+<li><b>Te fournir le service</b> : afficher ton patrimoine, calculer tes gains et retrouver tes données sur tous tes appareils. C'est « nécessaire à l'exécution du contrat ».</li>
+<li><b>Ton compte</b> : t'envoyer un code pour confirmer ton adresse ou changer ton mot de passe.</li>
+<li><b>Tes alertes</b> : si tu crées un seuil d'alerte sur un cours, t'envoyer un e-mail quand il est atteint.</li>
+</ul>
+<p>Tes données ne servent ni à la publicité, ni à un profil commercial. Elles ne sont ni vendues ni louées.</p>
+
+<h2>4. Combien de temps</h2>
+<ul>
+<li><b>Tant que ton compte existe.</b></li>
+<li><b>Quand tu supprimes ton compte</b> (Paramètres, puis « Supprimer mon compte »), Convicto efface tes données de sa base et la copie principale gardée sur ton appareil.</li>
+<li><b>Sur ton appareil</b>, quelques éléments techniques peuvent rester après la suppression. Pour tout effacer, efface aussi les données du site convicto.app dans les réglages de ton navigateur.</li>
+<li><b>Les sauvegardes techniques</b> de notre hébergeur gardent une copie 7 jours au plus.</li>
+</ul>
+
+<h2>5. Où sont tes données</h2>
+<ul>
+<li><b>Tes données et ton compte</b> : en Irlande, dans l'Union européenne.</li>
+<li><b>L'app elle-même</b> est hébergée aux États-Unis. Son hébergeur reçoit ton adresse IP, jamais tes placements.</li>
+<li><b>Sur ton appareil</b> : une copie de tes données, pour que l'app s'ouvre vite et reste utilisable sans réseau (partie 8).</li>
+</ul>
+
+<h2>6. Qui reçoit quoi</h2>
+<p>Convicto fait appel à des prestataires. <b>Seuls l'hébergeur de données et le prestataire d'e-mails reçoivent ton adresse e-mail. Seul l'hébergeur de données garde tes montants.</b></p>
+<table>
+<tr><th>Prestataire</th><th>Pourquoi</th><th>Ce qu'il reçoit</th><th>Où</th></tr>
+<tr><td data-l="Prestataire">Hébergeur de données</td><td data-l="Pourquoi">Garder ton compte et tes données</td><td data-l="Ce qu'il reçoit">Les données de la partie 2</td><td data-l="Où">Données en Irlande ; société à Singapour et aux États-Unis</td></tr>
+<tr><td data-l="Prestataire">Prestataire d'e-mails</td><td data-l="Pourquoi">T'envoyer les codes du compte et tes alertes</td><td data-l="Ce qu'il reçoit">Ton adresse e-mail et le contenu de l'e-mail, y compris le titre et le cours d'une alerte</td><td data-l="Où">États-Unis</td></tr>
+<tr><td data-l="Prestataire">Hébergeurs techniques</td><td data-l="Pourquoi">Afficher l'app et la faire fonctionner</td><td data-l="Ce qu'il reçoit">Ton adresse IP et tes recherches de titres</td><td data-l="Où">États-Unis, réseau mondial</td></tr>
+<tr><td data-l="Prestataire">Fournisseurs de cours, de taux et de traductions</td><td data-l="Pourquoi">Afficher les prix, les taux de change, les fiches et les actualités</td><td data-l="Ce qu'il reçoit">Le code des titres ou des cryptos et les textes publics à traduire. Certains sont contactés par ton appareil : ils voient alors ton adresse IP. Jamais tes quantités ni tes montants</td><td data-l="Où">Plusieurs pays, dont les États-Unis</td></tr>
+</table>
+<p>Tu veux la liste précise des prestataires ? Écris à <a href="mailto:contact@convicto.app">contact@convicto.app</a>.</p>
+<p class="note">Certains sont situés hors de l'Union européenne. Pour l'hébergeur de données et le prestataire d'e-mails, les transferts sont encadrés par les clauses contractuelles types de la Commission européenne.</p>
+
+<h2>7. Tes droits</h2>
+<p>Tu as le droit :</p>
+<ul>
+<li><b>d'accès</b> et <b>de portabilité</b> : Paramètres, puis « Exporter mes données ». Tu reçois un fichier avec tes données, lisible par d'autres outils ;</li>
+<li><b>de rectification</b> : tu modifies tes données directement dans l'app ;</li>
+<li><b>d'effacement</b> : Paramètres, puis « Supprimer mon compte » ;</li>
+<li><b>d'opposition</b> et <b>de limitation</b> : écris à <a href="mailto:contact@convicto.app">contact@convicto.app</a>.</li>
+</ul>
+<p>Pour tout autre droit ou question, écris à <a href="mailto:contact@convicto.app">contact@convicto.app</a>. La réponse arrive dans un délai d'un mois.</p>
+<p>Si tu penses que tes droits ne sont pas respectés, tu peux adresser une réclamation à la <b>CNIL</b> : <a href="https://www.cnil.fr/fr/plaintes" rel="noopener">cnil.fr/fr/plaintes</a>, ou par courrier : CNIL, 3 place de Fontenoy, TSA 80715, 75334 Paris Cedex 07.</p>
+
+<h2>8. Traceurs et stockage sur ton appareil</h2>
+<p><b>Aucun cookie publicitaire, aucun traceur de mesure d'audience.</b> Convicto garde seulement sur ton appareil ce qu'il faut pour fonctionner. La loi ne demande pas de consentement pour cela.</p>
+<ul>
+<li>ta session, pour ne pas te reconnecter à chaque fois ;</li>
+<li>une copie de tes données, pour ouvrir l'app vite et l'utiliser sans réseau ;</li>
+<li>tes réglages, tes saisies en cours et les derniers écrans ouverts ;</li>
+<li>des informations de marché déjà chargées.</li>
+</ul>
+<p>Si un outil de mesure d'audience ou de suivi des plantages est un jour activé, l'app te demandera d'abord ton accord, et cette page sera mise à jour avant.</p>
+
+<h2>9. Sécurité</h2>
+<ul>
+<li>Tous les échanges passent par des connexions chiffrées (HTTPS).</li>
+<li>Ta base de données est protégée de façon que chaque compte ne lise que ses propres données.</li>
+<li>L'éditeur peut techniquement accéder à la base. Il ne consulte tes données que pour régler un problème ou répondre à ta demande.</li>
+<li>Convicto ne connaît jamais ton mot de passe.</li>
+</ul>
+
+<h2>10. Changements</h2>
+<p>Si cette page change, la date en haut change aussi. Un changement important sera signalé dans l'app.</p>
+
+<footer>
+<p>Voir aussi les <a href="conditions.html">conditions d'utilisation</a> et les <a href="conditions.html#mentions">mentions légales</a>.</p>
 <p><a href="./">Revenir à Convicto</a></p>
+</footer>
 </main>
 </body>
 </html>

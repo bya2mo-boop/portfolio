@@ -8,21 +8,134 @@
 <style>
 @font-face{font-family:"Poppins";font-weight:400;font-display:swap;src:url(fonts/poppins-400-latin.woff2) format("woff2")}
 @font-face{font-family:"Poppins";font-weight:600;font-display:swap;src:url(fonts/poppins-600-latin.woff2) format("woff2")}
-/* couleurs de la charte : navy, blanc, émeraude foncé (texte des liens) */
-:root{--navy:#003d43;--blanc:#ffffff;--emeraude-fonce:#007a6c;}
-body{margin:0;background:var(--blanc);color:var(--navy);font-family:"Poppins",system-ui,sans-serif;line-height:1.6;}
-main{max-width:640px;margin:0 auto;padding:max(32px,env(safe-area-inset-top)) 20px 48px;}
-.provisoire{display:inline-block;padding:4px 12px;border-radius:999px;border:1.5px solid var(--navy);font-weight:600;font-size:14px;}
-h1{font-weight:400;font-size:30px;line-height:1.2;margin:16px 0 12px;}
+@font-face{font-family:"Diamond Grotesk";font-weight:400;font-display:swap;src:url(fonts/DiamondGrotesk-VF.ttf) format("truetype")}
+:root{--navy:#003d43;--blanc:#ffffff;--emeraude-fonce:#007a6c;--emeraude-pale:#d4f6ef;--gris:#4a6a6e;--gris-pale:#eef1f6;--corail:#ff7468;--baisse-fond:#fdeee9;}
+body{margin:0;background:var(--blanc);color:var(--navy);font-family:"Poppins",system-ui,sans-serif;font-size:16px;line-height:1.6;}
+main{max-width:680px;margin:0 auto;padding:max(28px,env(safe-area-inset-top)) 20px max(48px,env(safe-area-inset-bottom));}
+.retour{display:inline-block;margin-bottom:18px;font-weight:600;color:var(--emeraude-fonce);text-decoration:none;}
+h1{font-family:"Diamond Grotesk","Poppins",sans-serif;font-weight:400;font-size:32px;line-height:1.15;margin:0 0 6px;}
+.maj{color:var(--gris);font-size:14px;margin:0 0 22px;}
+h2{font-size:19px;font-weight:600;margin:30px 0 8px;}
+p,li{margin:0 0 10px;}
+ul{padding-left:20px;margin:0 0 12px;}
 a{color:var(--emeraude-fonce);font-weight:600;}
+.important{background:var(--navy);color:var(--blanc);border-radius:16px;padding:18px 20px;margin:0 0 8px;}
+.important p{margin:0 0 8px;}
+.important p:last-child{margin:0;}
+.important b{font-size:18px;}
+.a-remplir{background:var(--baisse-fond);border:1.5px dashed var(--corail);border-radius:6px;padding:0 6px;font-weight:600;color:var(--navy);}
+dl{margin:0 0 12px;}
+dt{font-weight:600;margin-top:10px;}
+dd{margin:2px 0 0;}
+footer{margin-top:36px;padding-top:16px;border-top:1px solid var(--gris-pale);font-size:14px;color:var(--gris);}
 </style>
 </head>
 <body>
 <main>
-<span class="provisoire">Page provisoire</span>
+<a class="retour" href="./">‹ Revenir à Convicto</a>
 <h1>Conditions d'utilisation</h1>
-<p>Les conditions d'utilisation de Convicto seront publiées sur cette page avant l'ouverture de la bêta.</p>
+<p class="maj">Mise à jour le 1er janvier 2027</p>
+
+<div class="important">
+<p><b>Convicto n'est pas un conseil en investissement.</b></p>
+<p>Les cours, les calculs et la fiscalité affichés sont indicatifs : ils peuvent être faux ou en retard. Les décisions restent les tiennes : tu en es la seule personne responsable.</p>
+</div>
+
+<h2>1. Ce qu'est Convicto</h2>
+<p>Convicto est un outil personnel pour :</p>
+<ul>
+<li>rassembler toute ton épargne au même endroit (livrets, PEA, compte-titres, assurance vie, crypto, immobilier, objets) ;</li>
+<li>noter pourquoi tu as choisi chaque placement (ta conviction, ta thèse, ton horizon) ;</li>
+<li>voir si ton argent suit tes idées.</li>
+</ul>
+<p>En utilisant Convicto, tu acceptes ces conditions.</p>
+
+<h2>2. Ce que Convicto n'est pas</h2>
+<ul>
+<li><b>Ni un conseiller en investissement</b> : Convicto ne te recommande pas d'acheter, de garder ou de vendre quoi que ce soit, et ne tient pas compte de ta situation personnelle.</li>
+<li><b>Ni une banque, ni un courtier</b> : Convicto ne passe aucun ordre, ne garde pas ton argent et ne se connecte à aucun de tes comptes.</li>
+<li><b>Ni un conseiller fiscal</b> : l'impôt estimé ne remplace ni ta déclaration ni l'avis d'un professionnel.</li>
+</ul>
+<p>Des phrases comme « tu y crois plus » ou « tu as misé plus » comparent seulement ce que tu as saisi : ta conviction et le poids de tes placements. <b>Elles décrivent, elles ne te disent jamais quoi faire.</b> Ce ne sont pas des recommandations d'acheter, de garder ou de vendre.</p>
+
+<h2>3. Des chiffres indicatifs</h2>
+<ul>
+<li><b>Les cours</b> viennent de sources extérieures. Ils peuvent être différés, faux ou indisponibles, et les taux de change aussi.</li>
+<li><b>Les calculs</b> (valeur, gains, performance, dividendes, poids, impôt estimé) dépendent de ces cours et de ce que tu saisis. Ils simplifient des règles complexes, notamment fiscales, et peuvent être faux.</li>
+<li><b>Les valeurs que tu indiques toi-même</b> (fonds en euros, bien immobilier, objet) ne sont pas mises à jour automatiquement.</li>
+</ul>
+<p>Vérifie toujours les chiffres auprès de ta banque, de ton courtier ou de ton assureur avant de décider.</p>
+
+<h2>4. Ta responsabilité</h2>
+<ul>
+<li>Tes décisions d'investissement et leurs conséquences sont <b>de ta seule responsabilité</b>.</li>
+<li>Tu es responsable de ce que tu saisis.</li>
+<li>Garde ton mot de passe pour toi.</li>
+</ul>
+
+<h2>5. Gratuité</h2>
+<p>Convicto est aujourd'hui gratuit. S'il devenait payant, on te le dirait à l'avance : rien ne te sera facturé sans ton accord.</p>
+
+<h2>6. Ton compte</h2>
+<ul>
+<li>Tu crées ton compte avec une adresse e-mail et un mot de passe.</li>
+<li>Tu peux exporter toutes tes données à tout moment : Paramètres, puis « Exporter mes données ».</li>
+<li>Tu peux supprimer ton compte à tout moment : Paramètres, puis « Supprimer mon compte ». C'est définitif : pense à exporter tes données avant.</li>
+<li>L'éditeur peut suspendre un compte utilisé pour nuire au service (par exemple des envois en masse).</li>
+</ul>
+
+<h2>7. Un service qui évolue</h2>
+<ul>
+<li>Convicto est fourni tel quel. Il peut être interrompu (maintenance, panne d'un service extérieur), modifié ou amélioré à tout moment.</li>
+<li>Si Convicto devait s'arrêter, on te le dirait à l'avance, pour te laisser le temps d'exporter tes données.</li>
+</ul>
+
+<h2>8. Limites de responsabilité</h2>
+<p>Dans les limites permises par la loi, l'éditeur n'est pas responsable :</p>
+<ul>
+<li>des pertes ou manques à gagner liés à tes décisions d'investissement ;</li>
+<li>d'un cours, d'un calcul ou d'un impôt estimé faux ou en retard ;</li>
+<li>d'une interruption du service ou d'un service extérieur.</li>
+</ul>
+
+<h2>9. Tes données</h2>
+<p>Ce que Convicto garde, pourquoi et comment exercer tes droits : voir la page <a href="confidentialite.html">Confidentialité</a>.</p>
+
+<h2>10. Propriété</h2>
+<p><b>Tous droits réservés.</b> Le nom Convicto, son logo, ses illustrations, ses textes, ses écrans et son code sont protégés. Ils appartiennent à l'éditeur ou à leurs auteurs.</p>
+<p>Sans accord écrit de l'éditeur, il est interdit :</p>
+<ul>
+<li>de copier, modifier, traduire ou republier tout ou partie de l'app, de son apparence ou de son code ;</li>
+<li>de s'en servir pour créer ou améliorer un service semblable ;</li>
+<li>d'en extraire le contenu de façon automatique, ou de chercher à reconstituer son fonctionnement, sauf dans les cas où la loi l'autorise.</li>
+</ul>
+<p>Pouvoir ouvrir l'app, ou voir son code dans un navigateur, ne donne aucun droit de la réutiliser.</p>
+<p><b>Tes données et tes textes restent à toi.</b></p>
+
+<h2>11. Changements</h2>
+<p>Ces conditions peuvent évoluer. La date en haut change alors aussi, et un changement important sera signalé dans l'app.</p>
+
+<h2>12. Droit applicable</h2>
+<p>Ces conditions sont soumises au <b>droit français</b>. En cas de désaccord, écris d'abord à <a href="mailto:contact@convicto.app">contact@convicto.app</a> pour trouver une solution à l'amiable. À défaut, les tribunaux français sont compétents. Les droits que la loi de ton pays de résidence donne aux consommateurs restent acquis.</p>
+
+<h2 id="mentions">Mentions légales</h2>
+<dl>
+<dt>Éditeur</dt>
+<dd>Yanis Boukria<br>Particulier, à titre non professionnel</dd>
+<dt>Directeur de la publication</dt>
+<dd>Yanis Boukria</dd>
+<dt>Contact</dt>
+<dd><a href="mailto:contact@convicto.app">contact@convicto.app</a></dd>
+<dt>Hébergeur de l'app</dt>
+<dd>GitHub Pages, service de GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, États-Unis.</dd>
+<dt>Hébergeur des données</dt>
+<dd>Supabase Pte. Ltd., 65 Chulia Street #38-02/03, OCBC Centre, Singapour 049513. Les données sont conservées en Irlande (Union européenne).</dd>
+</dl>
+
+<footer>
+<p>Voir aussi la page <a href="confidentialite.html">Confidentialité</a>.</p>
 <p><a href="./">Revenir à Convicto</a></p>
+</footer>
 </main>
 </body>
 </html>
